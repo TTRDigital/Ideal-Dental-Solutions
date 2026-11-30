@@ -102,3 +102,20 @@ test("the WebP pass leaves a phone copy URL alone", () => {
   assert.match(html, /url\(\/wp-content\/uploads\/2026\/07\/A7402212-web\.jpg-768w\.webp\)/);
   assert.match(html, /url\(\/wp-content\/uploads\/2026\/07\/A7402212-web\.jpg\.webp\)/);
 });
+
+test("a TTR OS v2 page (migration 0685: hero, then aa20001 holding one aa20003 article) gets the design", () => {
+  const base = pages.find((p) => p._id === "page-929")!;
+  const content = base.content as Fields[];
+  const hero = { ...content[0], children: (content[0].children as Fields[]).filter((c) => c.elId === "aa10002") };
+  const article =
+    '<h2 style="color:#ffffff;">What to expect</h2><p style="color:#ffffff;">Lead.</p><h2>Frequently Asked Questions</h2><h3>Does it hurt?</h3><p>No.</p><h3>How long?</h3><p>An hour.</p>';
+  const body = { ...content[1], children: [{ ...(content[1].children as Fields[])[1], body: [{ _type: "htmlBlock", _key: "b", html: article }] }] };
+  const doc = { ...base, _id: "drafts.v2", path: "/dental-implants-tysons/", content: [hero, body] } as PageDoc;
+  assert.equal(isTtrBody(doc.content), true);
+  const html = render(doc);
+  assert.match(html, /ttr-sec/);
+  assert.equal((html.match(/class="e-n-accordion-item"/g) || []).length, 2);
+  // The article's inline white is overridden inside the designed sections, so headings and text stay readable.
+  assert.match(html, /\.ttr-sec \.ttr-text \[style\*="color"\][^{]*\{color:inherit!important\}/);
+  assert.equal(html.split("Lead.").length, 2);
+});

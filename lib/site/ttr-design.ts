@@ -207,6 +207,10 @@ function columns(parts: Sub[]) {
   return `<div class="ttr-cols ttr-cols-${cols}">${cards}</div>`;
 }
 
+/** A practice photo (the team in the office), the same photo and words the location pages use. */
+const PHOTO =
+  '<img class="ttr-photo" src="/wp-content/uploads/2026/07/Edited385-web.jpg" width="2000" height="1333" alt="The Ideal Dental Solutions team in the reception area" decoding="async">';
+
 const BUTTONS = `<p class="ttr-actions"><a class="ttr-btn" href="/appointment/">Schedule Appointment</a><a class="ttr-btn ttr-btn-line" href="tel:+17034420442">(703) 442-0442</a></p>`;
 
 export type Contact = { address?: string; phone?: string; hoursTitle?: string; hours: string[] };
@@ -260,6 +264,14 @@ const STYLE = `<style id="ttr-design">
 .ttr-sec h3.elementor-heading-title{font-size:20px;text-transform:uppercase;color:inherit}
 .ttr-text{font-size:18px;line-height:1.6em;color:inherit}
 .ttr-text p{margin:0 0 14px}.ttr-text p:last-child{margin-bottom:0}
+.ttr-light,.ttr-light .elementor-heading-title,.ttr-light .ttr-text h2,.ttr-light .ttr-text h3,.ttr-light .ttr-text h4{color:#111518}
+.ttr-dark .elementor-heading-title,.ttr-dark .ttr-text h2,.ttr-dark .ttr-text h3,.ttr-dark .ttr-text h4,.ttr-cta .elementor-heading-title{color:#fff}
+.ttr-sec .ttr-text [style*="color"],.ttr-sec .elementor-heading-title [style*="color"]{color:inherit!important}
+.ttr-sec .elementor-heading-title *,.ttr-sec .ttr-text h2 *,.ttr-sec .ttr-text h3 *,.ttr-sec .ttr-text h4 *{color:inherit!important}
+.ttr-text h2,.ttr-text h3,.ttr-text h4{font-weight:700;line-height:1.3em;margin:18px 0 10px}
+.ttr-media{display:grid;grid-template-columns:1fr 1fr;gap:40px 80px;align-items:center}
+.ttr-media>div{display:flex;flex-direction:column;gap:20px}
+.ttr-photo{width:100%;height:460px;object-fit:cover;border-radius:4px;display:block}
 .ttr-text a{color:inherit;text-decoration:underline;font-weight:600}
 .ttr-light .ttr-text a{color:#c2410c}
 .ttr-text ul,.ttr-text ol{margin:0 0 14px;padding-left:1.3em}
@@ -297,7 +309,7 @@ const STYLE = `<style id="ttr-design">
 .ttr-contact-item p{margin:0}.ttr-contact-item a{color:#111518;text-decoration:none;font-weight:600}
 .ttr-contact-title{font-weight:700}
 @media(min-width:768px){.ttr-cta{background-image:linear-gradient(270deg,rgba(17,21,24,.45) 0%,rgba(17,21,24,.8) 100%),url(/wp-content/uploads/2026/07/A7402212-web.jpg)}}
-@media(max-width:1024px){.ttr-sec{--padding-left:20px;--padding-right:20px}.ttr-cols-3{grid-template-columns:repeat(2,1fr)}.ttr-split{grid-template-columns:1fr}}
+@media(max-width:1024px){.ttr-sec{--padding-left:20px;--padding-right:20px}.ttr-cols-3{grid-template-columns:repeat(2,1fr)}.ttr-split,.ttr-media{grid-template-columns:1fr}.ttr-photo{height:320px}}
 @media(max-width:767px){.ttr-sec{--padding-top:56px;--padding-bottom:56px}.ttr-cta{--padding-top:70px;--padding-bottom:70px}.ttr-sec h2.elementor-heading-title{font-size:22px}.ttr-narrow{max-width:100%}.ttr-cols-2,.ttr-cols-3,.ttr-contact-row{grid-template-columns:1fr}.ttr-cols{gap:28px}.ttr-text{font-size:16px}.ttr-acc{--n-accordion-title-font-size:18px}}
 </style>`;
 
@@ -308,9 +320,31 @@ export function isPlainNode(n: Fields) {
   return n._type !== "elContainer" && !/^\s*<div class="elementor-element[^"]*\be-con\b/.test(n.tpl || "");
 }
 
-/** True for a TTR OS page: some top-level node is plain text (never true for a page made in Elementor). */
+/**
+ * TTR OS v2 pages (newPage template, ttr-portal migration 0685): page-929's hero container (aa10001) and its
+ * body container (aa20001) holding one text widget (aa20003) with the whole article as rich text. page-929
+ * itself has nine sections and a heading beside that widget, so no page made in Elementor looks like this.
+ */
+function v2Body(content: Fields[]): Fields[] | null {
+  if (content.length !== 2) return null;
+  const [hero, body] = content;
+  const kids = body?.children as Fields[] | undefined;
+  if (hero?.elId !== "aa10001" || body?.elId !== "aa20001" || kids?.length !== 1 || kids[0]._type !== "elText") return null;
+  return kids;
+}
+
+/** The page's content with a v2 body opened into its plain text widget, or null for a page that is not from TTR OS. */
+function ttrNodes(content: unknown): Fields[] | null {
+  if (!Array.isArray(content)) return null;
+  const list = content as Fields[];
+  const v2 = v2Body(list);
+  if (v2) return [list[0], ...v2];
+  return list.some((n) => n && typeof n === "object" && isPlainNode(n)) ? list : null;
+}
+
+/** True for a TTR OS page: a v2 page, or some top-level node is plain text (never true for a page made in Elementor). */
 export function isTtrBody(content: unknown): content is Fields[] {
-  return Array.isArray(content) && content.some((n) => n && typeof n === "object" && isPlainNode(n as Fields));
+  return ttrNodes(content) !== null;
 }
 
 /** The designed HTML for a run of plain nodes, or null when its markup cannot be read (printed as before). */
@@ -318,6 +352,7 @@ function designRun(html: string, tone: { n: number }, closing: { cta: boolean })
   const list = blocks(html);
   if (!list) return null;
   const out: string[] = [];
+  let photoUsed = false;
   const all: (Section & { kicker?: string })[] = [];
   // A heading with no text of its own opens the next section instead of taking a band of its own.
   let kicker = "";
@@ -367,6 +402,11 @@ function designRun(html: string, tone: { n: number }, closing: { cta: boolean })
       out.push(container(`${cls} ttr-intro`, `${k}${text(join(s.body), "ttr-narrow")}`));
       return;
     }
+    if (dark && !photoUsed && s.body.length >= 1) {
+      photoUsed = true;
+      out.push(container(cls, `${k}<div class="ttr-media">${PHOTO}<div>${heading(s.titleTag || "h2", title)}${text(join(s.body))}</div></div>`));
+      return;
+    }
     if (!dark && s.body.length >= 2) {
       out.push(container(cls, `${k}<div class="ttr-split">${heading(s.titleTag || "h2", title)}${text(join(s.body))}</div>`));
       return;
@@ -382,7 +422,8 @@ function designRun(html: string, tone: { n: number }, closing: { cta: boolean })
  * the content unchanged for any page that is not a TTR OS page.
  */
 export function designTtrContent(content: Fields[] | undefined, ctx: RenderContext, footer?: Fields | null): Fields[] | undefined {
-  if (!isTtrBody(content)) return content;
+  const nodes = ttrNodes(content);
+  if (!nodes) return content;
   uid = 0;
   const out: Fields[] = [];
   const tone = { n: 0 };
@@ -396,7 +437,7 @@ export function designTtrContent(content: Fields[] | undefined, ctx: RenderConte
     else out.push(raw(designed));
     run = [];
   };
-  for (const n of content) {
+  for (const n of nodes) {
     if (isPlainNode(n)) run.push(n);
     else {
       flush();
