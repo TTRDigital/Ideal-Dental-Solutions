@@ -178,3 +178,21 @@ test("the real v2 draft shape: one aa20001 holding a flat run of aa20003 text an
   for (const w of ["Opening answer.", "Part one.", "Part two.", "Answer one.", "Answer two."]) assert.equal(html.split(w).length, 2, w);
   assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
 });
+
+test("real drafts: random element ids, matched by page-929's classes in the templates", () => {
+  const base = pages.find((p) => p._id === "page-929")!;
+  const content = base.content as Fields[];
+  const h1 = (content[0].children as Fields[]).find((c) => c.elId === "aa10002")!;
+  const textW = (content[1].children as Fields[]).find((c) => c.elId === "aa20003")!;
+  const rid = (n: number) => `${(0x10000000 + n * 7919).toString(16)}`;
+  const h = (tag: string, title: string, n: number) => ({ ...h1, _key: `h${n}`, elId: rid(n), title, tpl: String(h1.tpl).replace(/<h1 /, `<${tag} `).replace(/<\/h1>/, `</${tag}>`) });
+  const t = (html: string, n: number) => ({ ...textW, _key: `t${n}`, elId: rid(n), body: [{ _type: "htmlBlock", _key: `b${n}`, html }] });
+  const hero = { ...content[0], elId: rid(100), children: [h("h1", "Dental Implants in Tysons, VA", 101)] };
+  const body = { ...content[1], elId: rid(200), children: [t("<p>Intro.</p>", 1), h("h2", "Section", 2), t("<p>Text.</p>", 3), h("h2", "FAQ", 4), h("h3", "Q1?", 5), t("<p>A1.</p>", 6), h("h3", "Q2?", 7), t("<p>A2.</p>", 8)] };
+  const doc = { ...base, _id: "drafts.random-ids", path: "/dental-implants-tysons/", content: [hero, body] } as PageDoc;
+  assert.equal(isTtrBody(doc.content), true);
+  const html = render(doc);
+  assert.match(html, /elementor-element-aa30001 e-flex/);
+  assert.equal((html.match(/<details [^>]*class="e-n-accordion-item"/g) || []).length, 2);
+  assert.doesNotMatch(html, /ttr-design:/);
+});
