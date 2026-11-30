@@ -64,16 +64,18 @@ test("a TTR OS body gets the site's sections, columns, FAQ accordion, booking ba
   const html = render(doc);
   // The body's own words are all there, once.
   for (const w of ["Intro words.", "Lead.", "Step one.", "Step two.", "First.", "Second.", "Answer one.", "Answer two."]) assert.equal(html.split(w).length, 2, w);
-  // One reading column: the opening answer as a card, then H2 sections with dividers, no photos in the body.
-  assert.match(html, /class="ttr-read"><div class="ttr-answer">[\s\S]*Intro words\./);
-  assert.equal((html.match(/<section class="ttr-part/g) || []).length, 3);
-  const column = html.slice(html.indexOf('class="ttr-read"'), html.indexOf("ttr-contact-row"));
-  assert.doesNotMatch(column, /<img\s/);
-  // Exactly one appointment band, after the contact row.
+  // page-929's own sections: the intro and light sections are aa20001, dark ones aa30001, alternating.
+  const boxes = [...html.matchAll(/elementor-element-(aa[0-9]{5}) e-flex e-con-boxed e-con e-parent ttr-sec/g)].map((m) => m[1]);
+  assert.deepEqual(boxes, ["aa20001", "aa30001", "aa20001", "aa60001", "aa70001", "aa20001"]);
+  assert.match(html, /elementor-element-aa20003 [^"]*ttr-text[^>]*><p>Intro words\./);
+  assert.match(html, /elementor-element-aa30002 [\s\S]*?What to expect/);
+  // No photos in the body (between the banner and the footer).
+  const body = html.slice(html.indexOf("elementor-element-aa20001 e-flex"), html.indexOf('class="ttr-contact-row"'));
+  assert.doesNotMatch(body, /<img\s/);
+  // As on page-929: the call to action band, then the FAQ, then (from the footer) the contact row.
   assert.equal((html.match(/ttr-sec ttr-cta"/g) || []).length, 1);
-  // Near the end, in order: the trust strip, the FAQ accordion, then the one appointment band.
   const at = (needle: string) => html.indexOf(needle);
-  assert.ok(at("ttr-contact-row") < at("ttr-flow ttr-faqs") && at("ttr-flow ttr-faqs") < at('class="e-n-accordion-item"') && at('class="e-n-accordion-item"') < at("ttr-sec ttr-cta"));
+  assert.ok(at("ttr-sec ttr-cta") < at("elementor-element-aa70001 e-flex") && at("elementor-element-aa70001 e-flex") < at('class="ttr-contact-row"'));
   assert.equal((html.match(/<details [^>]*class="e-n-accordion-item"/g) || []).length, 2);
   assert.match(html, /ttr-cta[\s\S]*The Art of Exceptional Smiles[\s\S]*href="\/appointment\/">Schedule Appointment</);
   assert.match(html, /ttr-contact[\s\S]*8280 Greensboro Drive, Unit 105, McLean, VA 22102[\s\S]*Every Other Saturday: 8am – 2pm/);
@@ -124,7 +126,7 @@ test("a TTR OS v2 page (migration 0685: hero, then aa20001 holding one aa20003 a
   const doc = { ...base, _id: "drafts.v2", path: "/dental-implants-tysons/", content: [hero, body] } as PageDoc;
   assert.equal(isTtrBody(doc.content), true);
   const html = render(doc);
-  assert.match(html, /ttr-flow/);
+  assert.match(html, /elementor-element-aa20001 e-flex[^"]*ttr-light[\s\S]*?elementor-element-aa20002 [\s\S]*?What to expect/);
   assert.equal((html.match(/class="e-n-accordion-item"/g) || []).length, 2);
   // The article's inline white is overridden inside the designed sections, so headings and text stay readable.
   assert.match(html, /\.ttr-sec \.ttr-text \[style\*="color"\][^{]*\{color:inherit!important\}/);
@@ -141,7 +143,7 @@ test("related services become text cards, with no images", () => {
     ]),
   );
   assert.equal((html.match(/class="ttr-card"/g) || []).length, 2);
-  const related = html.slice(html.indexOf("ttr-related"), html.indexOf("ttr-contact-row"));
+  const related = html.slice(html.indexOf("Related services"), html.indexOf('class="ttr-contact-row"'));
   assert.match(related, /href="\/services\/a\/"/);
   assert.doesNotMatch(related, /<img\s/);
 });
