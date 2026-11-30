@@ -64,8 +64,14 @@ test("a TTR OS body gets the site's sections, columns, FAQ accordion, booking ba
   const html = render(doc);
   // The body's own words are all there, once.
   for (const w of ["Intro words.", "Lead.", "Step one.", "Step two.", "First.", "Second.", "Answer one.", "Answer two."]) assert.equal(html.split(w).length, 2, w);
-  assert.match(html, /class="ttr-cols ttr-cols-2"/);
-  assert.match(html, /class="ttr-split"/);
+  // One reading column: the opening answer as a card, then H2 sections with dividers, no photos in the body.
+  assert.match(html, /class="ttr-read"><div class="ttr-answer">[\s\S]*Intro words\./);
+  assert.equal((html.match(/<section class="ttr-part/g) || []).length, 3);
+  const column = html.slice(html.indexOf('class="ttr-read"'), html.indexOf("ttr-contact-row"));
+  assert.doesNotMatch(column, /<img\s/);
+  // Exactly one appointment band, after the contact row.
+  assert.equal((html.match(/ttr-sec ttr-cta"/g) || []).length, 1);
+  assert.ok(html.indexOf("ttr-contact-row") < html.indexOf("ttr-sec ttr-cta"));
   assert.equal((html.match(/<details [^>]*class="e-n-accordion-item"/g) || []).length, 2);
   assert.match(html, /ttr-cta[\s\S]*The Art of Exceptional Smiles[\s\S]*href="\/appointment\/">Schedule Appointment</);
   assert.match(html, /ttr-contact[\s\S]*8280 Greensboro Drive, Unit 105, McLean, VA 22102[\s\S]*Every Other Saturday: 8am – 2pm/);
@@ -77,6 +83,7 @@ test("a closing booking section becomes the call to action band (no second band)
   const html = render(ttrPage([{ h: "About" }, { html: "<p>Text.</p>" }, { h: "Schedule your visit today" }, { html: "<p>Call or book online.</p>" }]));
   assert.match(html, /ttr-cta[\s\S]*Schedule your visit today[\s\S]*Call or book online\.[\s\S]*Schedule Appointment/);
   assert.doesNotMatch(html, /The Art of Exceptional Smiles/);
+  assert.equal((html.match(/ttr-sec ttr-cta"/g) || []).length, 1);
 });
 
 test("bold question paragraphs under a FAQ heading become accordion items", () => {
@@ -98,7 +105,9 @@ test("contact row reads the footer", () => {
 });
 
 test("the WebP pass leaves a phone copy URL alone", () => {
-  const html = optimizeHtml(render(ttrPage([{ html: "<p>x</p>" }])));
+  const html = optimizeHtml(
+    "<html><head></head><body><style>.a{background:url(/wp-content/uploads/2026/07/A7402212-web.jpg-768w.webp)}.b{background:url(/wp-content/uploads/2026/07/A7402212-web.jpg)}</style></body></html>",
+  );
   assert.match(html, /url\(\/wp-content\/uploads\/2026\/07\/A7402212-web\.jpg-768w\.webp\)/);
   assert.match(html, /url\(\/wp-content\/uploads\/2026\/07\/A7402212-web\.jpg\.webp\)/);
 });
@@ -113,7 +122,7 @@ test("a TTR OS v2 page (migration 0685: hero, then aa20001 holding one aa20003 a
   const doc = { ...base, _id: "drafts.v2", path: "/dental-implants-tysons/", content: [hero, body] } as PageDoc;
   assert.equal(isTtrBody(doc.content), true);
   const html = render(doc);
-  assert.match(html, /ttr-sec/);
+  assert.match(html, /ttr-flow/);
   assert.equal((html.match(/class="e-n-accordion-item"/g) || []).length, 2);
   // The article's inline white is overridden inside the designed sections, so headings and text stay readable.
   assert.match(html, /\.ttr-sec \.ttr-text \[style\*="color"\][^{]*\{color:inherit!important\}/);

@@ -4,27 +4,26 @@ import { renderTpl, type Fields, type RenderContext } from "../render/template.t
 /**
  * Design for pages TTR OS writes (TTR-3311).
  *
- * TTR OS builds a new page from the node template of /dental-fillings-in-mclean-va/ (page-929): the
- * site's hero container (H1 and photo), then the body as plain text nodes (heading and text widgets,
- * or raw HTML) straight under the page, outside any Elementor container. Printed as is they are bare
- * paragraphs on white. This lays that body out with the site's own section design, the one the
- * service pages use (page-929's sections and stylesheet values):
+ * TTR OS builds a new page from the node template of /dental-fillings-in-mclean-va/ (page-929): the site's
+ * banner (H1 and photo), then the article. v2 pages (ttr-portal migration 0685) hold the whole article as rich
+ * text in one widget (aa20003 in container aa20001); older ones print it as plain nodes outside any Elementor
+ * container. Printed as is, it is bare text, and the hero's inline white made the headings unreadable.
  *
- * - each H2 starts a section; sections alternate the light (#fafaf4) and dark (#1a1a1a) bands
- * - a section made of H3 sub-parts, or of a list of "Label: text" items, becomes a row of columns
- * - a section titled as questions (FAQ) becomes the site's FAQ accordion (Elementor nested accordion)
- * - a closing "book / schedule / call" section becomes the call to action band with the photo
- * - the book-an-appointment band (when the body has none) and the contact row (address, phone and
- *   hours, read from the footer) close the page
+ * Kia's direction for TTR OS pages (Nov 30): the site's banner on top, then a calm, content-first layout:
+ * - one centered reading column (about 700px) with dark, clear headings and generous spacing
+ * - the opening answer (the text before the first H2) as a subtle card; H2 sections split by quiet dividers
+ * - a FAQ (a questions heading, or H3 questions) as the site's accordion (Elementor nested accordion)
+ * - the contact row (address, phone and hours, read from the footer) and ONE appointment band near the end:
+ *   the article's own closing "book / schedule" section when it has one, else the home page's line
+ * - no photos in the body
  *
- * Only the body's own words are printed, plus words the site already shows on every page: the header's
- * "Schedule Appointment" button, the home page's "The Art of Exceptional Smiles" and the footer's
- * address, phone and working hours. Nothing is added to the structured data here (an accordion of
- * questions gets the FAQPage that lib/site/seo-pass.ts gives every accordion on the site).
+ * Only the article's words are printed, plus words the site already shows: the header's "Schedule Appointment"
+ * button, the home page's "The Art of Exceptional Smiles" and the footer's address, phone and hours. Nothing is
+ * added to the structured data here (an accordion of questions gets the FAQPage that lib/site/seo-pass.ts gives
+ * every accordion on the site). Inline text colours in the article follow the layout, so text stays readable.
  *
- * Every page the site already has keeps its exact HTML: Elementor never prints a widget outside a
- * container, so no existing page has a plain node at the top level (tests/ttr-design.test.ts renders
- * every page of content/seed.json both ways).
+ * Every page the site already has keeps its exact HTML (tests/ttr-design.test.ts checks every page of
+ * content/seed.json): no Elementor page has a plain top-level node or the two-container v2 shape.
  */
 
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
@@ -141,22 +140,6 @@ function faqItems(body: Block[]): { lead: Block[]; items: Sub[] } | null {
   return items.length >= 2 ? { lead: intro, items } : null;
 }
 
-/** "Label: text" list items (the label in bold or before a colon), for a row of columns. */
-function labelledItems(b: Block): Sub[] | null {
-  if (b.tag !== "ul" && b.tag !== "ol") return null;
-  const lis = [...b.inner.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1].trim());
-  if (lis.length < 3 || lis.length > 8) return null;
-  const out: Sub[] = [];
-  for (const li of lis) {
-    const bold = /^<(strong|b)>([\s\S]{2,90}?)<\/\1>\s*[:.–—-]?\s*([\s\S]+)$/.exec(li);
-    const colon = /^([^<:]{2,70}):\s+([\s\S]+)$/.exec(li);
-    if (bold) out.push({ title: bold[2].replace(/[:.]\s*$/, ""), body: [{ tag: "p", html: `<p>${bold[3]}</p>`, inner: bold[3] }] });
-    else if (colon) out.push({ title: colon[1], body: [{ tag: "p", html: `<p>${colon[2]}</p>`, inner: colon[2] }] });
-    else return null;
-  }
-  return out;
-}
-
 /* ---------------- markup ---------------- */
 
 let uid = 0;
@@ -200,17 +183,6 @@ function accordion(items: Sub[]) {
   return `<div class="elementor-element elementor-element-${w} elementor-widget elementor-widget-n-accordion ttr-acc" data-id="${w}" data-element_type="widget" data-e-type="widget" data-settings="{&quot;default_state&quot;:&quot;expanded&quot;,&quot;max_items_expended&quot;:&quot;one&quot;,&quot;n_accordion_animation_duration&quot;:{&quot;unit&quot;:&quot;ms&quot;,&quot;size&quot;:400,&quot;sizes&quot;:[]}}" data-widget_type="nested-accordion.default"><div class="e-n-accordion" aria-label="Accordion. Open links with Enter or Space, close with Escape, and navigate with Arrow Keys">${list}</div></div>`;
 }
 
-function columns(parts: Sub[]) {
-  const n = parts.length;
-  const cols = n % 3 === 0 || n >= 5 ? 3 : 2;
-  const cards = parts.map((p) => `<div class="ttr-col">${heading("h3", p.title, "ttr-col-title")}${text(join(p.body))}</div>`).join("");
-  return `<div class="ttr-cols ttr-cols-${cols}">${cards}</div>`;
-}
-
-/** A practice photo (the team in the office), the same photo and words the location pages use. */
-const PHOTO =
-  '<img class="ttr-photo" src="/wp-content/uploads/2026/07/Edited385-web.jpg" width="2000" height="1333" alt="The Ideal Dental Solutions team in the reception area" decoding="async">';
-
 const BUTTONS = `<p class="ttr-actions"><a class="ttr-btn" href="/appointment/">Schedule Appointment</a><a class="ttr-btn ttr-btn-line" href="tel:+17034420442">(703) 442-0442</a></p>`;
 
 export type Contact = { address?: string; phone?: string; hoursTitle?: string; hours: string[] };
@@ -245,72 +217,57 @@ function contactRow(c: Contact) {
   if (c.hours.length)
     cols.push(`<div class="ttr-contact-item">${c.hoursTitle ? `<p class="ttr-contact-title">${escapeHtml(c.hoursTitle)}</p>` : ""}<p>${c.hours.map(escapeHtml).join("<br>")}</p></div>`);
   if (!cols.length) return "";
-  return container("ttr-light ttr-contact", `<div class="ttr-contact-row">${cols.join("")}</div>`);
+  return container("ttr-contact", `<div class="ttr-contact-row">${cols.join("")}</div>`);
 }
 
-function ctaBand(title: string, body: Block[], kicker = "") {
-  return container("ttr-cta", `${kicker}${heading("h2", title)}${text(join(body))}${BUTTONS}`);
+/** The one appointment band: a quiet dark band with the site's two booking buttons, no photo. */
+function ctaBand(title: string, body: Block[]) {
+  return container("ttr-cta", `<div class="ttr-read">${heading("h2", title)}${text(join(body))}${BUTTONS}</div>`);
 }
 
 /* ---------------- styles ---------------- */
 
-/** page-929's section values (post-929.css) and the theme palette, for any frame the page is printed in. */
+/** The site's palette and type (Blocksy palette, Urbanist), laid out as one reading column. */
 const STYLE = `<style id="ttr-design">
-.ttr-sec{--display:flex;--flex-direction:column;--padding-top:80px;--padding-bottom:80px;--padding-left:0px;--padding-right:0px;--gap:20px;--row-gap:20px}
-.ttr-sec.ttr-light{background-color:#fafaf4;color:#111518}
-.ttr-sec.ttr-dark{background-color:#1a1a1a;color:#fff}
-.ttr-sec .elementor-heading-title{font-weight:700;line-height:1.3em;margin:0}
-.ttr-sec h2.elementor-heading-title{font-size:28px;text-transform:uppercase;color:inherit}
-.ttr-sec h3.elementor-heading-title{font-size:20px;text-transform:uppercase;color:inherit}
-.ttr-text{font-size:18px;line-height:1.6em;color:inherit}
-.ttr-text p{margin:0 0 14px}.ttr-text p:last-child{margin-bottom:0}
-.ttr-light,.ttr-light .elementor-heading-title,.ttr-light .ttr-text h2,.ttr-light .ttr-text h3,.ttr-light .ttr-text h4{color:#111518}
-.ttr-dark .elementor-heading-title,.ttr-dark .ttr-text h2,.ttr-dark .ttr-text h3,.ttr-dark .ttr-text h4,.ttr-cta .elementor-heading-title{color:#fff}
-.ttr-sec .ttr-text [style*="color"],.ttr-sec .elementor-heading-title [style*="color"]{color:inherit!important}
-.ttr-sec .elementor-heading-title *,.ttr-sec .ttr-text h2 *,.ttr-sec .ttr-text h3 *,.ttr-sec .ttr-text h4 *{color:inherit!important}
-.ttr-text h2,.ttr-text h3,.ttr-text h4{font-weight:700;line-height:1.3em;margin:18px 0 10px}
-.ttr-media{display:grid;grid-template-columns:1fr 1fr;gap:40px 80px;align-items:center}
-.ttr-media>div{display:flex;flex-direction:column;gap:20px}
-.ttr-photo{width:100%;height:460px;object-fit:cover;border-radius:4px;display:block}
-.ttr-text a{color:inherit;text-decoration:underline;font-weight:600}
-.ttr-light .ttr-text a{color:#c2410c}
-.ttr-text ul,.ttr-text ol{margin:0 0 14px;padding-left:1.3em}
-.ttr-text li{margin-bottom:8px}
+.ttr-sec{--display:flex;--flex-direction:column;--padding-top:72px;--padding-bottom:72px;--padding-left:20px;--padding-right:20px;--gap:0px;--row-gap:0px}
+.ttr-flow{background-color:#fff;color:#2b2f33}
+.ttr-read{width:100%;max-width:700px;margin:0 auto}
+.ttr-read .elementor-heading-title,.ttr-read .ttr-text h2,.ttr-read .ttr-text h3,.ttr-read .ttr-text h4{color:#111518;font-weight:600;line-height:1.3em}
+/* H2 size and weight come from the site's own heading rule (24px, 600). */
+.ttr-read h2.elementor-heading-title{margin:0 0 18px;text-transform:none}
+.ttr-read .elementor-widget-heading+.elementor-widget-heading h2{margin-top:0}
+.ttr-text h3{font-size:20px;font-weight:600;letter-spacing:0;margin:32px 0 10px}.ttr-text h4{font-size:18px;font-weight:600;letter-spacing:0;margin:24px 0 8px}
+.ttr-text{font-size:18px;line-height:1.7em;color:inherit}
+.ttr-text p{margin:0 0 18px}.ttr-text p:last-child,.ttr-text ul:last-child,.ttr-text ol:last-child{margin-bottom:0}
+.ttr-sec .ttr-text [style*="color"],.ttr-sec .elementor-heading-title [style*="color"],.ttr-sec .elementor-heading-title *{color:inherit!important}
+.ttr-text a{color:#c2410c;text-decoration:underline;font-weight:600}
+.ttr-text ul,.ttr-text ol{margin:0 0 18px;padding-left:1.3em}
+.ttr-text li{margin-bottom:10px}
 .ttr-text svg{width:1em;height:1em}
 .ttr-text ul{list-style:none;padding-left:0}
-.ttr-text ul>li{position:relative;padding-left:32px}
-.ttr-text ul>li::before{content:"";position:absolute;left:0;top:.2em;width:20px;height:20px;border-radius:50%;background:var(--theme-palette-color-1,#ff6310) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
-.ttr-narrow{max-width:80%}
-.ttr-split{display:grid;grid-template-columns:2fr 3fr;gap:20px 80px;align-items:start}
-.ttr-split>.elementor-widget-heading h2{position:relative;padding-top:18px}
-.ttr-split>.elementor-widget-heading h2::before{content:"";position:absolute;top:0;left:0;width:48px;height:3px;background:var(--theme-palette-color-1,#ff6310)}
-.ttr-cols{display:grid;gap:40px;margin-top:30px}
-.ttr-cols-2{grid-template-columns:repeat(2,1fr)}.ttr-cols-3{grid-template-columns:repeat(3,1fr)}
-.ttr-col{border-top:3px solid var(--theme-palette-color-1,#ff6310);padding-top:22px}
-.ttr-col .ttr-text{font-size:16px;margin-top:10px}
-.ttr-dark .ttr-col .ttr-text{color:rgba(255,255,255,.85)}
-.ttr-faq{--align-items:center}
-.ttr-faq>.e-con-inner>.elementor-widget-heading,.ttr-faq>.e-con-inner>.ttr-text{text-align:center;width:100%}
-.ttr-acc{width:100%;margin-top:20px;--n-accordion-title-font-size:20px;--n-accordion-title-justify-content:space-between;--n-accordion-title-flex-grow:1;--n-accordion-title-icon-order:initial;--n-accordion-item-title-space-between:25px;--n-accordion-item-title-distance-from-content:25px;--n-accordion-title-normal-color:#000;--n-accordion-title-hover-color:#000;--n-accordion-title-active-color:#000;--n-accordion-icon-size:15px;--n-accordion-icon-normal-color:#000;--n-accordion-icon-active-color:#000;--n-accordion-padding:0px}
-.ttr-acc .e-n-accordion-item-title{border-style:none;border-bottom:1px solid #e3e1d8;padding:20px 0}
+.ttr-text ul>li{position:relative;padding-left:30px}
+.ttr-text ul>li::before{content:"";position:absolute;left:0;top:.45em;width:16px;height:16px;border-radius:50%;background:var(--theme-palette-color-1,#ff6310) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/11px no-repeat}
+.ttr-answer{background:#fafaf4;border:1px solid #ebe8dd;border-radius:10px;padding:26px 28px;margin:0 0 56px;color:#111518}
+.ttr-answer .ttr-text{font-size:19px}
+.ttr-part+.ttr-part{border-top:1px solid #e6e3da;margin-top:56px;padding-top:56px}
+.ttr-acc{width:100%;margin-top:8px;--n-accordion-title-font-size:19px;--n-accordion-title-justify-content:space-between;--n-accordion-title-flex-grow:1;--n-accordion-title-icon-order:initial;--n-accordion-item-title-space-between:0px;--n-accordion-item-title-distance-from-content:0px;--n-accordion-title-normal-color:#111518;--n-accordion-title-hover-color:#111518;--n-accordion-title-active-color:#111518;--n-accordion-icon-size:14px;--n-accordion-icon-normal-color:#111518;--n-accordion-icon-active-color:#111518;--n-accordion-padding:0px}
+.ttr-acc .e-n-accordion-item-title{border-style:none;border-bottom:1px solid #e6e3da;padding:20px 0}
 .ttr-acc .e-n-accordion-item-title-text{font-weight:700}
-.ttr-acc .e-n-accordion-item>.e-con{border-style:none;padding:0 0 22px}
+.ttr-acc .e-n-accordion-item>.e-con{border-style:none;padding:16px 0 22px}
 .ttr-acc .ttr-text{font-size:17px}
-.ttr-cta{--padding-top:110px;--padding-bottom:110px;color:#fff;background:linear-gradient(270deg,rgba(17,21,24,.45) 0%,rgba(17,21,24,.8) 100%),#1a1a1a url(/wp-content/uploads/2026/07/A7402212-web.jpg-768w.webp) center/cover no-repeat}
-.ttr-cta h2.elementor-heading-title{font-size:24px;letter-spacing:2px;color:#fff}
-.ttr-cta .ttr-text{max-width:728px}
-.ttr-actions{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 0}
+.ttr-contact{background:#fafaf4;--padding-top:40px;--padding-bottom:40px}
+.ttr-contact-row{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;align-items:start;max-width:960px;margin:0 auto;width:100%}
+.ttr-contact-item{border-left:3px solid var(--theme-palette-color-1,#ff6310);padding-left:16px;font-size:16px;line-height:1.6em;color:#111518}
+.ttr-contact-item p{margin:0}.ttr-contact-item a{color:#111518;text-decoration:none;font-weight:600}
+.ttr-contact-title{font-weight:700}
+.ttr-cta{background:#1a1a1a;color:#fff;text-align:center}
+.ttr-cta .ttr-read .elementor-heading-title{color:#fff;margin:0 0 14px}
+.ttr-cta .ttr-text{color:rgba(255,255,255,.88)}
+.ttr-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:24px 0 0}
 .ttr-btn{display:inline-block;background:var(--theme-palette-color-1,#ff6310);color:#fff;border:2px solid var(--theme-palette-color-1,#ff6310);border-radius:18px;padding:12px 28px;font-size:15px;font-weight:600;text-decoration:none;line-height:1.3}
 .ttr-btn:hover{background:#fff;color:#111518;border-color:#fff}
 .ttr-btn-line{background:#FFFFFF30;border-color:#fff}
-.ttr-contact{--padding-top:40px;--padding-bottom:40px}
-.ttr-contact-row{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;align-items:start}
-.ttr-contact-item{border-left:3px solid var(--theme-palette-color-1,#ff6310);padding-left:18px;font-size:16px;line-height:1.6em}
-.ttr-contact-item p{margin:0}.ttr-contact-item a{color:#111518;text-decoration:none;font-weight:600}
-.ttr-contact-title{font-weight:700}
-@media(min-width:768px){.ttr-cta{background-image:linear-gradient(270deg,rgba(17,21,24,.45) 0%,rgba(17,21,24,.8) 100%),url(/wp-content/uploads/2026/07/A7402212-web.jpg)}}
-@media(max-width:1024px){.ttr-sec{--padding-left:20px;--padding-right:20px}.ttr-cols-3{grid-template-columns:repeat(2,1fr)}.ttr-split,.ttr-media{grid-template-columns:1fr}.ttr-photo{height:320px}}
-@media(max-width:767px){.ttr-sec{--padding-top:56px;--padding-bottom:56px}.ttr-cta{--padding-top:70px;--padding-bottom:70px}.ttr-sec h2.elementor-heading-title{font-size:22px}.ttr-narrow{max-width:100%}.ttr-cols-2,.ttr-cols-3,.ttr-contact-row{grid-template-columns:1fr}.ttr-cols{gap:28px}.ttr-text{font-size:16px}.ttr-acc{--n-accordion-title-font-size:18px}}
+@media(max-width:767px){.ttr-sec{--padding-top:48px;--padding-bottom:48px}.ttr-text{font-size:17px}.ttr-answer{padding:20px;margin-bottom:40px}.ttr-answer .ttr-text{font-size:17px}.ttr-part+.ttr-part{margin-top:40px;padding-top:40px}.ttr-contact-row{grid-template-columns:1fr;gap:20px}.ttr-acc{--n-accordion-title-font-size:17px}}
 </style>`;
 
 /* ---------------- page ---------------- */
@@ -347,94 +304,84 @@ export function isTtrBody(content: unknown): content is Fields[] {
   return ttrNodes(content) !== null;
 }
 
-/** The designed HTML for a run of plain nodes, or null when its markup cannot be read (printed as before). */
-function designRun(html: string, tone: { n: number }, closing: { cta: boolean }): string | null {
+type Closing = { title: string; body: Block[] } | null;
+
+/**
+ * The reading column for a run of plain nodes, or null when its markup cannot be read (printed as before).
+ * The article's closing "book / schedule" section, if any, is handed back for the appointment band.
+ */
+function designRun(html: string): { column: string; closing: Closing } | null {
   const list = blocks(html);
   if (!list) return null;
-  const out: string[] = [];
-  let photoUsed = false;
+  // A heading with no text of its own opens the next section instead of standing alone between dividers.
   const all: (Section & { kicker?: string })[] = [];
-  // A heading with no text of its own opens the next section instead of taking a band of its own.
   let kicker = "";
-  for (const s of sections(list)) {
-    if (s.title && !s.body.length) {
-      kicker += heading(s.titleTag || "h2", s.title);
+  for (const sec of sections(list)) {
+    if (sec.title && !sec.body.length) {
+      kicker += heading(sec.titleTag || "h2", sec.title);
       continue;
     }
-    all.push({ ...s, kicker });
+    all.push({ ...sec, kicker });
     kicker = "";
   }
   if (kicker) all.push({ body: [], kicker });
   // The closing call to action: the last section titled "book / schedule / call ...", unless it is long.
-  const ctaAt = all.map((s, i) => ({ s, i })).reverse().find(({ s }) => s.title && CTA_TITLE.test(plainText(s.title)) && !FAQ_TITLE.test(plainText(s.title)) && s.body.length <= 4)?.i;
+  const ctaAt = all
+    .map((s, i) => ({ s, i }))
+    .reverse()
+    .find(({ s }) => s.title && CTA_TITLE.test(plainText(s.title)) && !FAQ_TITLE.test(plainText(s.title)) && s.body.length <= 4)?.i;
+  const out: string[] = [];
+  let closing: Closing = null;
   all.forEach((s, i) => {
     const title = s.title ?? "";
-    const k = s.kicker ?? "";
-    const titleText = plainText(title);
     if (i === ctaAt) {
-      out.push(ctaBand(title, s.body, k));
-      closing.cta = true;
+      closing = { title, body: s.body };
+      if (s.kicker) out.push(`<section class="ttr-part">${s.kicker}</section>`);
       return;
     }
-    const heads = subs(s.body).parts;
-    const faq = (FAQ_TITLE.test(titleText) || (heads.length >= 2 && heads.every((p) => isQuestion(p.title)))) && faqItems(s.body);
-    if (faq) {
-      out.push(container("ttr-light ttr-faq", `${k}${title ? heading(s.titleTag || "h2", title) : ""}${text(join(faq.lead))}${accordion(faq.items)}`));
-      tone.n = 0;
-      return;
-    }
-    const dark = tone.n++ % 2 === 1;
-    const cls = dark ? "ttr-dark" : "ttr-light";
-    const { lead, parts } = subs(s.body);
-    if (parts.length >= 2 && parts.length <= 9 && lead.length <= 3) {
-      out.push(container(cls, `${k}${title ? heading(s.titleTag || "h2", title) : ""}${text(join(lead), "ttr-narrow")}${columns(parts)}`));
-      return;
-    }
-    const listAt = s.body.findIndex((b) => labelledItems(b));
-    if (listAt >= 0 && s.body.length - 1 <= 3) {
-      const items = labelledItems(s.body[listAt])!;
-      const before = s.body.slice(0, listAt);
-      const after = s.body.slice(listAt + 1);
-      out.push(container(cls, `${k}${title ? heading(s.titleTag || "h2", title) : ""}${text(join(before), "ttr-narrow")}${columns(items)}${text(join(after), "ttr-narrow")}`));
-      return;
-    }
+    const k = s.kicker ?? "";
     if (!title) {
-      out.push(container(`${cls} ttr-intro`, `${k}${text(join(s.body), "ttr-narrow")}`));
+      // The opening answer: the article's text before its first H2.
+      if (s.body.length) out.push(`<div class="ttr-answer">${text(join(s.body))}</div>`);
+      if (k) out.push(`<section class="ttr-part">${k}</section>`);
       return;
     }
-    if (dark && !photoUsed && s.body.length >= 1) {
-      photoUsed = true;
-      out.push(container(cls, `${k}<div class="ttr-media">${PHOTO}<div>${heading(s.titleTag || "h2", title)}${text(join(s.body))}</div></div>`));
+    const head = k + heading(s.titleTag || "h2", title);
+    const heads = subs(s.body).parts;
+    const faq = (FAQ_TITLE.test(plainText(title)) || (heads.length >= 2 && heads.every((p) => isQuestion(p.title)))) && faqItems(s.body);
+    if (faq) {
+      out.push(`<section class="ttr-part ttr-faq">${head}${text(join(faq.lead))}${accordion(faq.items)}</section>`);
       return;
     }
-    if (!dark && s.body.length >= 2) {
-      out.push(container(cls, `${k}<div class="ttr-split">${heading(s.titleTag || "h2", title)}${text(join(s.body))}</div>`));
-      return;
-    }
-    out.push(container(cls, `${k}${heading(s.titleTag || "h2", title)}${text(join(s.body), "ttr-narrow")}`));
+    out.push(`<section class="ttr-part">${head}${text(join(s.body))}</section>`);
   });
-  return out.join("");
+  // Opening answer first, then the sections with their dividers.
+  const answer = out.filter((h) => h.startsWith('<div class="ttr-answer">')).join("");
+  const parts = out.filter((h) => !h.startsWith('<div class="ttr-answer">')).join("");
+  return { column: container("ttr-flow", `<div class="ttr-read">${answer}${parts}</div>`), closing };
 }
 
 /**
- * The page's content nodes with every run of plain nodes replaced by one designed node, plus the
- * appointment band and contact row at the end. Containers (the hero) are kept as they are. Returns
- * the content unchanged for any page that is not a TTR OS page.
+ * The page's content nodes with the article laid out as one reading column, then the contact row and one
+ * appointment band. Containers (the banner) are kept as they are. Returns the content unchanged for any page
+ * that is not a TTR OS page.
  */
 export function designTtrContent(content: Fields[] | undefined, ctx: RenderContext, footer?: Fields | null): Fields[] | undefined {
   const nodes = ttrNodes(content);
   if (!nodes) return content;
   uid = 0;
   const out: Fields[] = [];
-  const tone = { n: 0 };
-  const closing = { cta: false };
+  let closing: Closing = null;
   let run: Fields[] = [];
   const flush = () => {
     if (!run.length) return;
     const html = run.map((n) => renderTpl(n.tpl, n, ctx)).join("");
-    const designed = designRun(html, tone, closing);
+    const designed = designRun(html);
     if (designed == null) out.push(...run);
-    else out.push(raw(designed));
+    else {
+      out.push(raw(designed.column));
+      closing = designed.closing ?? closing;
+    }
     run = [];
   };
   for (const n of nodes) {
@@ -445,8 +392,8 @@ export function designTtrContent(content: Fields[] | undefined, ctx: RenderConte
     }
   }
   flush();
-  const end = (closing.cta ? "" : ctaBand("The Art of Exceptional Smiles", [])) + contactRow(footerContact(footer));
-  out.push(raw(STYLE + end));
+  const band = closing as Closing;
+  out.push(raw(STYLE + contactRow(footerContact(footer)) + (band ? ctaBand(band.title, band.body) : ctaBand("The Art of Exceptional Smiles", []))));
   return out;
 }
 
