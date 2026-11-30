@@ -147,3 +147,34 @@ test("related services become text cards, with no images", () => {
   assert.match(related, /href="\/services\/a\/"/);
   assert.doesNotMatch(related, /<img\s/);
 });
+
+test("the real v2 draft shape: one aa20001 holding a flat run of aa20003 text and aa10002 H2/H3 widgets", () => {
+  const base = pages.find((p) => p._id === "page-929")!;
+  const content = base.content as Fields[];
+  const heroKids = content[0].children as Fields[];
+  const h1 = heroKids.find((c) => c.elId === "aa10002")!;
+  const textW = (content[1].children as Fields[]).find((c) => c.elId === "aa20003")!;
+  const h = (tag: string, title: string, k: string) => ({ ...h1, _key: k, title, tpl: String(h1.tpl).replace(/<h1 /, `<${tag} `).replace(/<\/h1>/, `</${tag}>`) });
+  const t = (html: string, k: string) => ({ ...textW, _key: k, body: [{ _type: "htmlBlock", _key: `b${k}`, html }] });
+  const run = [
+    t('<p style="color:#ffffff;">Opening answer.</p>', "1"),
+    h("h2", "What is a dental implant?", "2"),
+    t("<p>Part one.</p><ul><li>One</li><li>Two</li></ul>", "3"),
+    h("h2", "How the process works", "4"),
+    t("<p>Part two.</p>", "5"),
+    h("h2", "Frequently asked questions", "6"),
+    h("h3", "Does it hurt?", "7"),
+    t("<p>Answer one.</p>", "8"),
+    h("h3", "How long does it last?", "9"),
+    t("<p>Answer two.</p>", "10"),
+  ];
+  const doc = { ...base, _id: "drafts.real-v2", path: "/dental-implants-tysons/", content: [{ ...content[0], children: [h1] }, { ...content[1], children: run }] } as PageDoc;
+  assert.equal(isTtrBody(doc.content), true);
+  const html = render(doc);
+  const boxes = [...html.matchAll(/elementor-element-(aa[0-9]{5}) e-flex e-con-boxed e-con e-parent ttr-sec/g)].map((m) => m[1]);
+  // Intro (light), two H2 sections (dark, light), then the call to action band, the FAQ and the contact row.
+  assert.deepEqual(boxes, ["aa20001", "aa30001", "aa20001", "aa60001", "aa70001", "aa20001"]);
+  assert.equal((html.match(/<details [^>]*class="e-n-accordion-item"/g) || []).length, 2);
+  for (const w of ["Opening answer.", "Part one.", "Part two.", "Answer one.", "Answer two."]) assert.equal(html.split(w).length, 2, w);
+  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+});

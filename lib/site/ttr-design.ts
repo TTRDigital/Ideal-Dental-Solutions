@@ -285,15 +285,19 @@ export function isPlainNode(n: Fields) {
 }
 
 /**
- * TTR OS v2 pages (newPage template, ttr-portal migration 0685): page-929's hero container (aa10001) and its
- * body container (aa20001) holding one text widget (aa20003) with the whole article as rich text. page-929
- * itself has nine sections and a heading beside that widget, so no page made in Elementor looks like this.
+ * TTR OS v2 pages (newPage template, ttr-portal migration 0685): page-929's hero container (aa10001), then its
+ * body container (aa20001) holding the article as a flat run of widgets: text widgets (aa20003: paragraphs and
+ * lists) and heading widgets (all reusing aa10002, printed as H2 or H3), the FAQ as an H2 followed by H3
+ * question and text answer pairs. Some drafts hold the whole article in one text widget. page-929 itself has
+ * nine top-level sections, so no page made in Elementor has this two-container shape.
  */
 function v2Body(content: Fields[]): Fields[] | null {
   if (content.length !== 2) return null;
   const [hero, body] = content;
   const kids = body?.children as Fields[] | undefined;
-  if (hero?.elId !== "aa10001" || body?.elId !== "aa20001" || kids?.length !== 1 || kids[0]._type !== "elText") return null;
+  if (hero?.elId !== "aa10001" || body?.elId !== "aa20001" || !kids?.length) return null;
+  // The article: one text widget, or a flat run of text (aa20003) and heading (aa10002, H2 and H3) widgets.
+  if (!kids.every((k) => k._type === "elText" || k._type === "elHeading")) return null;
   return kids;
 }
 
