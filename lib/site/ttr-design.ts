@@ -12,8 +12,9 @@ import { renderTpl, type Fields, type RenderContext } from "../render/template.t
  * Kia's direction for TTR OS pages (Nov 30): the site's banner on top, then a calm, content-first layout:
  * - one centered reading column (about 700px) with dark, clear headings and generous spacing
  * - the opening answer (the text before the first H2) as a subtle card; H2 sections split by quiet dividers
- * - a FAQ (a questions heading, or H3 questions) as the site's accordion (Elementor nested accordion)
- * - the contact row (address, phone and hours, read from the footer) and ONE appointment band near the end:
+ * - related services (a "related / other services" section of links) as quiet text cards, no images
+ * - near the end: the trust strip (address, phone and hours, read from the footer), the FAQ (a questions
+ *   heading, or H3 questions) as the site's accordion (Elementor nested accordion), and ONE appointment band:
  *   the article's own closing "book / schedule" section when it has one, else the home page's line
  * - no photos in the body
  *
@@ -250,6 +251,10 @@ const STYLE = `<style id="ttr-design">
 .ttr-answer{background:#fafaf4;border:1px solid #ebe8dd;border-radius:10px;padding:26px 28px;margin:0 0 56px;color:#111518}
 .ttr-answer .ttr-text{font-size:19px}
 .ttr-part+.ttr-part{border-top:1px solid #e6e3da;margin-top:56px;padding-top:56px}
+.ttr-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:8px 0 0}
+.ttr-card{background:#fafaf4;border:1px solid #ebe8dd;border-radius:10px;padding:18px 20px}
+.ttr-card .ttr-text{font-size:16px;line-height:1.55em}
+.ttr-card .ttr-text a{display:block;margin-bottom:4px}
 .ttr-acc{width:100%;margin-top:8px;--n-accordion-title-font-size:19px;--n-accordion-title-justify-content:space-between;--n-accordion-title-flex-grow:1;--n-accordion-title-icon-order:initial;--n-accordion-item-title-space-between:0px;--n-accordion-item-title-distance-from-content:0px;--n-accordion-title-normal-color:#111518;--n-accordion-title-hover-color:#111518;--n-accordion-title-active-color:#111518;--n-accordion-icon-size:14px;--n-accordion-icon-normal-color:#111518;--n-accordion-icon-active-color:#111518;--n-accordion-padding:0px}
 .ttr-acc .e-n-accordion-item-title{border-style:none;border-bottom:1px solid #e6e3da;padding:20px 0}
 .ttr-acc .e-n-accordion-item-title-text{font-weight:700}
@@ -267,7 +272,7 @@ const STYLE = `<style id="ttr-design">
 .ttr-btn{display:inline-block;background:var(--theme-palette-color-1,#ff6310);color:#fff;border:2px solid var(--theme-palette-color-1,#ff6310);border-radius:18px;padding:12px 28px;font-size:15px;font-weight:600;text-decoration:none;line-height:1.3}
 .ttr-btn:hover{background:#fff;color:#111518;border-color:#fff}
 .ttr-btn-line{background:#FFFFFF30;border-color:#fff}
-@media(max-width:767px){.ttr-sec{--padding-top:48px;--padding-bottom:48px}.ttr-text{font-size:17px}.ttr-answer{padding:20px;margin-bottom:40px}.ttr-answer .ttr-text{font-size:17px}.ttr-part+.ttr-part{margin-top:40px;padding-top:40px}.ttr-contact-row{grid-template-columns:1fr;gap:20px}.ttr-acc{--n-accordion-title-font-size:17px}}
+@media(max-width:767px){.ttr-sec{--padding-top:48px;--padding-bottom:48px}.ttr-text{font-size:17px}.ttr-answer{padding:20px;margin-bottom:40px}.ttr-answer .ttr-text{font-size:17px}.ttr-part+.ttr-part{margin-top:40px;padding-top:40px}.ttr-contact-row,.ttr-cards{grid-template-columns:1fr;gap:20px}.ttr-acc{--n-accordion-title-font-size:17px}}
 </style>`;
 
 /* ---------------- page ---------------- */
@@ -306,11 +311,30 @@ export function isTtrBody(content: unknown): content is Fields[] {
 
 type Closing = { title: string; body: Block[] } | null;
 
+const RELATED_TITLE = /\b(related|other services|more services|you may also|explore|see also)\b/i;
+
+/** A list whose items each open with a link (related services, other pages). */
+function linkList(b: Block) {
+  if (b.tag !== "ul" && b.tag !== "ol") return null;
+  const lis = [...b.inner.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1].trim());
+  return lis.length >= 2 && lis.every((li) => /^(<(strong|b)>\s*)?<a\s/i.test(li)) ? lis : null;
+}
+
+/** Related services as quiet text cards (no images): one card per list item, the link first. */
+function textCards(body: Block[]) {
+  return body
+    .map((b) => {
+      const lis = linkList(b);
+      return lis ? `<div class="ttr-cards">${lis.map((li) => `<div class="ttr-card">${text(`<p>${li}</p>`)}</div>`).join("")}</div>` : text(b.html);
+    })
+    .join("");
+}
+
 /**
  * The reading column for a run of plain nodes, or null when its markup cannot be read (printed as before).
  * The article's closing "book / schedule" section, if any, is handed back for the appointment band.
  */
-function designRun(html: string): { column: string; closing: Closing } | null {
+function designRun(html: string): { column: string; closing: Closing; faq: string[] } | null {
   const list = blocks(html);
   if (!list) return null;
   // A heading with no text of its own opens the next section instead of standing alone between dividers.
@@ -332,6 +356,7 @@ function designRun(html: string): { column: string; closing: Closing } | null {
     .find(({ s }) => s.title && CTA_TITLE.test(plainText(s.title)) && !FAQ_TITLE.test(plainText(s.title)) && s.body.length <= 4)?.i;
   const out: string[] = [];
   let closing: Closing = null;
+  const faqs: string[] = [];
   all.forEach((s, i) => {
     const title = s.title ?? "";
     if (i === ctaAt) {
@@ -350,7 +375,12 @@ function designRun(html: string): { column: string; closing: Closing } | null {
     const heads = subs(s.body).parts;
     const faq = (FAQ_TITLE.test(plainText(title)) || (heads.length >= 2 && heads.every((p) => isQuestion(p.title)))) && faqItems(s.body);
     if (faq) {
-      out.push(`<section class="ttr-part ttr-faq">${head}${text(join(faq.lead))}${accordion(faq.items)}</section>`);
+      // The FAQ goes after the trust strip, near the end of the page.
+      faqs.push(`<section class="ttr-part ttr-faq">${head}${text(join(faq.lead))}${accordion(faq.items)}</section>`);
+      return;
+    }
+    if (RELATED_TITLE.test(plainText(title)) && s.body.some((b) => linkList(b))) {
+      out.push(`<section class="ttr-part ttr-related">${head}${textCards(s.body)}</section>`);
       return;
     }
     out.push(`<section class="ttr-part">${head}${text(join(s.body))}</section>`);
@@ -358,7 +388,7 @@ function designRun(html: string): { column: string; closing: Closing } | null {
   // Opening answer first, then the sections with their dividers.
   const answer = out.filter((h) => h.startsWith('<div class="ttr-answer">')).join("");
   const parts = out.filter((h) => !h.startsWith('<div class="ttr-answer">')).join("");
-  return { column: container("ttr-flow", `<div class="ttr-read">${answer}${parts}</div>`), closing };
+  return { column: container("ttr-flow", `<div class="ttr-read">${answer}${parts}</div>`), closing, faq: faqs };
 }
 
 /**
@@ -372,6 +402,7 @@ export function designTtrContent(content: Fields[] | undefined, ctx: RenderConte
   uid = 0;
   const out: Fields[] = [];
   let closing: Closing = null;
+  const faqs: string[] = [];
   let run: Fields[] = [];
   const flush = () => {
     if (!run.length) return;
@@ -381,6 +412,7 @@ export function designTtrContent(content: Fields[] | undefined, ctx: RenderConte
     else {
       out.push(raw(designed.column));
       closing = designed.closing ?? closing;
+      faqs.push(...designed.faq);
     }
     run = [];
   };
@@ -393,7 +425,9 @@ export function designTtrContent(content: Fields[] | undefined, ctx: RenderConte
   }
   flush();
   const band = closing as Closing;
-  out.push(raw(STYLE + contactRow(footerContact(footer)) + (band ? ctaBand(band.title, band.body) : ctaBand("The Art of Exceptional Smiles", []))));
+  // Near the end: the trust strip, the FAQ, then one appointment band.
+  const faqBlock = faqs.length ? container("ttr-flow ttr-faqs", `<div class="ttr-read">${faqs.join("")}</div>`) : "";
+  out.push(raw(STYLE + contactRow(footerContact(footer)) + faqBlock + (band ? ctaBand(band.title, band.body) : ctaBand("The Art of Exceptional Smiles", []))));
   return out;
 }
 

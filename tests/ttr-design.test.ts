@@ -71,7 +71,9 @@ test("a TTR OS body gets the site's sections, columns, FAQ accordion, booking ba
   assert.doesNotMatch(column, /<img\s/);
   // Exactly one appointment band, after the contact row.
   assert.equal((html.match(/ttr-sec ttr-cta"/g) || []).length, 1);
-  assert.ok(html.indexOf("ttr-contact-row") < html.indexOf("ttr-sec ttr-cta"));
+  // Near the end, in order: the trust strip, the FAQ accordion, then the one appointment band.
+  const at = (needle: string) => html.indexOf(needle);
+  assert.ok(at("ttr-contact-row") < at("ttr-flow ttr-faqs") && at("ttr-flow ttr-faqs") < at('class="e-n-accordion-item"') && at('class="e-n-accordion-item"') < at("ttr-sec ttr-cta"));
   assert.equal((html.match(/<details [^>]*class="e-n-accordion-item"/g) || []).length, 2);
   assert.match(html, /ttr-cta[\s\S]*The Art of Exceptional Smiles[\s\S]*href="\/appointment\/">Schedule Appointment</);
   assert.match(html, /ttr-contact[\s\S]*8280 Greensboro Drive, Unit 105, McLean, VA 22102[\s\S]*Every Other Saturday: 8am – 2pm/);
@@ -127,4 +129,19 @@ test("a TTR OS v2 page (migration 0685: hero, then aa20001 holding one aa20003 a
   // The article's inline white is overridden inside the designed sections, so headings and text stay readable.
   assert.match(html, /\.ttr-sec \.ttr-text \[style\*="color"\][^{]*\{color:inherit!important\}/);
   assert.equal(html.split("Lead.").length, 2);
+});
+
+test("related services become text cards, with no images", () => {
+  const html = render(
+    ttrPage([
+      { h: "About" },
+      { html: "<p>Text.</p>" },
+      { h: "Related services" },
+      { html: '<ul><li><a href="/services/a/">Service A</a>: one line.</li><li><a href="/services/b/">Service B</a>: another.</li></ul>' },
+    ]),
+  );
+  assert.equal((html.match(/class="ttr-card"/g) || []).length, 2);
+  const related = html.slice(html.indexOf("ttr-related"), html.indexOf("ttr-contact-row"));
+  assert.match(related, /href="\/services\/a\/"/);
+  assert.doesNotMatch(related, /<img\s/);
 });
