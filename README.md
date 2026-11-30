@@ -44,6 +44,10 @@ In lib/site/seo-pass.ts (computed from each page, so it follows CMS edits):
 
 The CMS has not been seeded since PR #4, so the live pages still print the old WordPress titles (29 over 65 characters in the Nov 20 sweep) although `content/seed.json` has the reviewed ones. Until the seed runs, `lib/site/seo-lengths.ts` uses the reviewed title for a page whose CMS title is over 60 characters, and the reviewed description where the CMS one is missing or outside 120 to 160 characters (og, twitter and schema copies follow). A CMS value in range always wins. Once `POST /api/admin/seed/?apply=1` has run it changes nothing and can be removed, like `lib/site/arlington.ts`. Blog titles (`content/blog/posts.ts`) and the Areas We Serve, Tysons and Dentures titles are 50 to 60 characters too.
 
+### TTR-3311 (Nov 2026): design for pages TTR OS writes
+
+TTR OS saves a new page as a copy of the /dental-fillings-in-mclean-va/ node template: the site's hero (H1 and photo), then the body as plain text nodes outside any Elementor container. `lib/site/ttr-design.ts` lays that body out at render time with the service pages' own design: each H2 is a section in the light (#fafaf4) or dark (#1a1a1a) band, H3 parts or "Label: text" lists become columns, a FAQ becomes the site's accordion, a closing "book / schedule" section becomes the photo call to action band with the Schedule Appointment and phone buttons (or the band is added with the home page's "The Art of Exceptional Smiles" when the body has none), and the footer's address, phone and hours close the page. No new copy or schema: an accordion of questions gets the FAQPage every accordion on the site gets. Elementor never prints a widget outside a container, so every existing page is untouched (`tests/ttr-design.test.ts`; all 56 pages render byte for byte the same). Before and after screenshots: `docs/ttr-3311/`.
+
 ## Speed (lib/site/optimize.ts)
 
 Every page is rendered as WordPress printed it, then sped up on the way out (the CMS content and `npm run verify` are not affected):
