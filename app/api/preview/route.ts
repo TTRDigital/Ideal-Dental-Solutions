@@ -9,6 +9,7 @@ import { resolvePostDraft, type PostDraft } from "@/lib/site/blog";
 import { PAGE_QUERY, POST_QUERY, previewMiss } from "@/lib/site/preview-query";
 import { apiVersion, dataset, projectId } from "@/sanity/env";
 import { recaptchaSiteKey } from "@/lib/recaptcha";
+import { withReviewBar } from "@/lib/site/review-bar";
 
 /**
  * Private preview of a draft (TTR OS staging, TTR-2053).
@@ -124,5 +125,7 @@ export async function GET(req: Request) {
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || site.settings.siteUrl || "https://idealdentalsolutions.com").replace(/\/$/, "");
   let html = withoutArlington(seoPass(optimizeHtml(renderDocument(resolved, site.data, clean, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() }))));
   html = html.replace("</head>", `<meta name="robots" content="noindex, nofollow"></head>`);
+  // The client editing bar on every review link (TTR-3355).
+  html = withReviewBar(html, true);
   return new Response(html, { status: 200, headers: { ...HEADERS, "Content-Type": "text/html; charset=UTF-8" } });
 }
