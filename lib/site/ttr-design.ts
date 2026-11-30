@@ -291,14 +291,44 @@ export function isPlainNode(n: Fields) {
  * question and text answer pairs. Some drafts hold the whole article in one text widget. page-929 itself has
  * nine top-level sections, so no page made in Elementor has this two-container shape.
  */
+/** True when a node is page-929's element `elId`, by its elId field or its template's class. */
+const isElement = (n: Fields | undefined, elId: string) => !!n && (n.elId === elId || new RegExp(`\\belementor-element-${elId}\\b`).test(String(n.tpl || "")));
+
+/** The child nodes of a container: the array its template prints with [[@nodes:...]] (children on page-929). */
+function childNodes(n: Fields | undefined): Fields[] | undefined {
+  const field = /\[\[@nodes:(\w+)\]\]/.exec(String(n?.tpl || ""))?.[1] || "children";
+  const kids = n?.[field];
+  return Array.isArray(kids) ? (kids as Fields[]) : undefined;
+}
+
+/** A text or heading widget, by its type or by its template. */
+const isTextOrHeading = (k: Fields) =>
+  k._type === "elText" || k._type === "elHeading" || /\belementor-widget-(text-editor|heading)\b/.test(String(k.tpl || ""));
+
 function v2Body(content: Fields[]): Fields[] | null {
   if (content.length !== 2) return null;
   const [hero, body] = content;
-  const kids = body?.children as Fields[] | undefined;
-  if (hero?.elId !== "aa10001" || body?.elId !== "aa20001" || !kids?.length) return null;
+  const kids = childNodes(body);
+  if (!isElement(hero, "aa10001") || !isElement(body, "aa20001") || !kids?.length) return null;
   // The article: one text widget, or a flat run of text (aa20003) and heading (aa10002, H2 and H3) widgets.
-  if (!kids.every((k) => k._type === "elText" || k._type === "elHeading")) return null;
+  if (!kids.every(isTextOrHeading)) return null;
   return kids;
+}
+
+/**
+ * Temporary (TTR-3311): what the matcher sees on a draft, printed as an HTML comment by /api/preview only
+ * (private, noindex), so the real draft's stored shape can be read. Remove once the real drafts match.
+ */
+export function ttrDebug(kind: string, content: unknown): string {
+  const list = Array.isArray(content) ? (content as Fields[]) : [];
+  const desc = (n: Fields) => {
+    const cls = /elementor-element-([a-z0-9]+)/.exec(String(n?.tpl || ""))?.[1] || "";
+    const w = /elementor-widget-([a-z-]+)/.exec(String(n?.tpl || ""))?.[1] || "";
+    const kids = childNodes(n);
+    return `${n?._type ?? "?"}#${n?.elId ?? "-"}/${cls || "-"}${w ? `(${w})` : ""}${kids ? `[${kids.length}:${kids.slice(0, 12).map((k) => `${k?._type ?? "?"}#${k?.elId ?? "-"}`).join(",")}]` : ""}`;
+  };
+  const text = `ttr-design: kind=${kind} isArray=${Array.isArray(content)} nodes=${list.length} matched=${ttrNodes(content) !== null} v2=${v2Body(list) !== null} top=${list.map(desc).join(" | ")}`;
+  return `<!-- ${text.replace(/--/g, "- -").replace(/>/g, "&gt;")} -->`;
 }
 
 /** The page's content with a v2 body opened into its plain text widget, or null for a page that is not from TTR OS. */

@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { getSite } from "@/lib/site/data";
 import { normalizePath } from "@/lib/site/local";
 import { renderDocument, type ArchiveDoc, type PageDoc, type Resolved } from "@/lib/site/render";
+import { ttrDebug } from "@/lib/site/ttr-design";
 import { optimizeHtml } from "@/lib/site/optimize";
 import { seoPass } from "@/lib/site/seo-pass";
 import { withoutArlington } from "@/lib/site/arlington";
@@ -124,5 +125,7 @@ export async function GET(req: Request) {
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || site.settings.siteUrl || "https://idealdentalsolutions.com").replace(/\/$/, "");
   let html = withoutArlington(seoPass(optimizeHtml(renderDocument(resolved, site.data, clean, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() }))));
   html = html.replace("</head>", `<meta name="robots" content="noindex, nofollow"></head>`);
+  // Temporary (TTR-3311): what the TTR OS design matcher sees on this draft, for the draft preview only.
+  html = html.replace("</head>", `${ttrDebug(resolved.kind, resolved.kind === "page" ? resolved.doc.content : undefined)}\n</head>`);
   return new Response(html, { status: 200, headers: { ...HEADERS, "Content-Type": "text/html; charset=UTF-8" } });
 }
