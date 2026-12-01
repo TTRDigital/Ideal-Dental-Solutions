@@ -177,7 +177,8 @@ function imagesPass(html: string) {
   }
   let out = html.replace(/<img\s[^>]*>/g, (tag, offset: number) => imageTag(tag, main >= 0 && offset > main && (firstSectionEnd < 0 || offset > firstSectionEnd)));
   // Background images in inline styles and Elementor settings.
-  out = out.replace(/(url\(\s*(?:&quot;|['"])?)(\/wp-content\/uploads\/[^"')&]+?\.(?:png|jpe?g))/gi, (_m, pre: string, url: string) => `${pre}${webp(url)}`);
+  // The extension must end the address: "photo.jpg-768w.webp" is already a WebP phone copy.
+  out = out.replace(/(url\(\s*(?:&quot;|['"])?)(\/wp-content\/uploads\/[^"')&]+?\.(?:png|jpe?g))(?=[\s"')&?#])/gi, (_m, pre: string, url: string) => `${pre}${webp(url)}`);
   // Background slideshows: image URLs in Elementor's settings JSON (escaped slashes).
   const phones: Record<string, string> = {};
   out = out.replace(/\\\/wp-content\\\/uploads\\\/[^"&]+?\.(?:png|jpe?g)(?=&quot;)/gi, (url) => {
