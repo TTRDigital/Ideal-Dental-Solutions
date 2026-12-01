@@ -25,8 +25,8 @@ const attr = (tag: string, name: string) => new RegExp(`\\s${name}="([^"]*)"`).e
 
 export function faqs(html: string) {
   const out: { q: string; a: string }[] = [];
-  for (const m of html.matchAll(/<details[^>]*class="e-n-accordion-item"[^>]*>([\s\S]*?)<\/details>/g)) {
-    const q = text(/class="e-n-accordion-item-title-text">([\s\S]*?)<\/div>/.exec(m[1])?.[1] || "");
+  for (const m of html.matchAll(/<details[^>]*class="(?:e-n-accordion-item|ttr-q)"[^>]*>([\s\S]*?)<\/details>/g)) {
+    const q = text(/class="(?:e-n-accordion-item-title-text|ttr-q-title)">([\s\S]*?)<\/(?:div|span)>/.exec(m[1])?.[1] || "");
     const a = text(m[1].slice(m[1].indexOf("</summary>") + 10));
     if (q.endsWith("?") && a && !out.some((f) => f.q === q)) out.push({ q, a });
   }

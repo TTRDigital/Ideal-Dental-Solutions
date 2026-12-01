@@ -44,9 +44,24 @@ In lib/site/seo-pass.ts (computed from each page, so it follows CMS edits):
 
 The CMS has not been seeded since PR #4, so the live pages still print the old WordPress titles (29 over 65 characters in the Nov 20 sweep) although `content/seed.json` has the reviewed ones. Until the seed runs, `lib/site/seo-lengths.ts` uses the reviewed title for a page whose CMS title is over 60 characters, and the reviewed description where the CMS one is missing or outside 120 to 160 characters (og, twitter and schema copies follow). A CMS value in range always wins. Once `POST /api/admin/seed/?apply=1` has run it changes nothing and can be removed, like `lib/site/arlington.ts`. Blog titles (`content/blog/posts.ts`) and the Areas We Serve, Tysons and Dentures titles are 50 to 60 characters too.
 
-### TTR-3311 (Nov 2026): design for pages TTR OS writes
+### TTR-3311 (Dec 2026): design for everything TTR OS writes
 
-TTR OS saves a new page as a copy of the /dental-fillings-in-mclean-va/ node template: the site's hero (H1 and photo), then the body as plain text nodes outside any Elementor container. `lib/site/ttr-design.ts` lays that body out at render time with the service pages' own design: each H2 is a section in the light (#fafaf4) or dark (#1a1a1a) band, H3 parts or "Label: text" lists become columns, a FAQ becomes the site's accordion, a closing "book / schedule" section becomes the photo call to action band with the Schedule Appointment and phone buttons (or the band is added with the home page's "The Art of Exceptional Smiles" when the body has none), and the footer's address, phone and hours close the page. No new copy or schema: an accordion of questions gets the FAQPage every accordion on the site gets. Elementor never prints a widget outside a container, so every existing page is untouched (`tests/ttr-design.test.ts`; all 56 pages render byte for byte the same). Before and after screenshots: `docs/ttr-3311/`.
+TTR OS writes two shapes into the CMS: **new pages** (page-929's hero with the H1 over a photo, then one body container holding a flat run of heading and text widgets) and **sections the page fixer adds to existing pages** (an `elRichText` node, Portable Text, placed among the page's sections). Printed as stored, both are bare text. `lib/site/ttr-design.ts` lays them out at render time in the components of the site's service pages, so every writer's output gets the design without anyone touching it:
+
+| Writer sends | Printed as |
+| --- | --- |
+| H2 and paragraphs | a band (cream #fafaf4 or dark #1a1a1a, alternating, starting opposite the section above: `lib/generated/section-tones.json`, `npm run section-tones`) with the boxed column, the site's heading style, and the text beside a real photo, sides alternating |
+| bulleted / numbered list | check list / numbered circles in the site's orange |
+| H2 with H3 parts (steps, benefits) | the "Why choose" block: heading and lead beside cards with the site's own icons |
+| FAQ (H2 with H3 or bold questions) | the site's FAQ section: centred upper-case heading and +/- accordion, with FAQPage data (`lib/site/seo-pass.ts`) |
+| closing "book / schedule / ready to" section | the call to action band (a real photo behind white text) with Schedule Appointment and the (703) 442-0442 tap-to-call |
+| text before the first H2 (new pages) | the intro in the boxed column |
+
+A new page ends with the FAQ and then the band; a run of sections added to an existing page ends with the band. When the writer sends no closing section, the band uses the home page line "The Art of Exceptional Smiles". No other words are added.
+
+**Photos** (`lib/site/ttr-photos.ts`): only photos already in the site's media library, picked by topic words (the bonding photo on the bonding page, the aligner photo for Invisalign), never twice on a page; the practice's own office photos are the fallback. Generated images, before and after cases, team portraits and logos are excluded.
+
+Every page the site already has renders byte for byte the same (`tests/ttr-design.test.ts`). The tests and screenshots use stand-in drafts in the exact stored shapes (`tests/fixtures/ttr-os.ts`), with words from the site's own pages. Before, after and a site service page side by side: `docs/ttr-3311/`.
 
 ## Speed (lib/site/optimize.ts)
 

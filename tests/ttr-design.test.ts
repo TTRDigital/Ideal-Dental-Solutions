@@ -1,111 +1,147 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { blocks, designTtrContent, footerContact, isTtrBody } from "../lib/site/ttr-design.ts";
+import { blocks, designTtrContent, isTtrBody } from "../lib/site/ttr-design.ts";
+import { PHOTOS } from "../lib/site/ttr-photos.ts";
 import { renderDocument, type PageDoc } from "../lib/site/render.ts";
 import { buildSiteData, type SeedDoc } from "../lib/site/local.ts";
-import { markupTokens } from "../lib/site/optimize.ts";
-import { optimizeHtml } from "../lib/site/optimize.ts";
+import { markupTokens, optimizeHtml } from "../lib/site/optimize.ts";
+import { faqs, seoPass } from "../lib/site/seo-pass.ts";
 import type { Fields, RenderContext } from "../lib/render/template.ts";
+import { fixerSection, newPage, ptBlock, ttrDrafts } from "./fixtures/ttr-os.ts";
 
 const seed = JSON.parse(readFileSync(new URL("../content/seed.json", import.meta.url), "utf8")) as SeedDoc[];
-const site = buildSiteData(seed);
 const pages = seed.filter((d) => d._type === "page") as unknown as PageDoc[];
 const ctx: RenderContext = { path: "/", values: {}, image: { projectId: "p", dataset: "d" } };
 const opts = { projectId: "ncba5cqx", dataset: "production", origin: "https://idealdentalsolutions.com" };
 
-/** A TTR OS draft as it is saved: page-929's doc and hero, then the body as plain heading and text nodes. */
-function ttrPage(body: Fields[]): PageDoc {
-  const base = pages.find((p) => p._id === "page-929")!;
-  const content = base.content as Fields[];
-  const heading = (content[1].children as Fields[])[0];
-  const text = (content[1].children as Fields[])[1];
-  const nodes = body.map((n, i) =>
-    n.h
-      ? { ...heading, _key: `h${i}`, title: n.h, tpl: String(heading.tpl).replace(/h2/g, String(n.level || "h2")) }
-      : { ...text, _key: `t${i}`, body: [{ _type: "htmlBlock", _key: `b${i}`, html: n.html }] },
-  );
-  return { ...base, _id: "drafts.ttr-test", path: "/dental-implants-tysons/", content: [content[0], ...nodes] } as PageDoc;
+function renderAt(docs: SeedDoc[], path: string) {
+  const doc = docs.find((d) => d._type === "page" && d.path === path) as unknown as PageDoc;
+  return seoPass(optimizeHtml(renderDocument({ kind: "page", doc, ancestors: [] }, buildSiteData(docs), path, opts)));
 }
+const count = (html: string, re: RegExp) => (html.match(re) || []).length;
+const between = (html: string, a: string, b: string) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+/** The page body (the head's FAQ structured data repeats the questions). */
+const main = (html: string) => html.slice(html.indexOf('<main id="main"'), html.lastIndexOf("</main>"));
+const CTA = '<section class="ttr-sec ttr-dark ttr-cta">';
+const drafts = ttrDrafts(seed);
 
-const render = (doc: PageDoc) => renderDocument({ kind: "page", doc, ancestors: [] }, site, doc.path!, opts);
-
-test("every page the site already has keeps its exact content (no plain top-level nodes)", () => {
+test("every page the site already has keeps its exact content", () => {
   for (const p of pages) {
     assert.equal(isTtrBody(p.content), false, String(p.path));
-    assert.equal(designTtrContent(p.content as Fields[], ctx, site.settings.footer), p.content, String(p.path));
+    assert.equal(designTtrContent(p.content as Fields[], ctx, { title: String(p.title), path: p.path }), p.content, String(p.path));
   }
 });
 
 test("blocks: wrapper divs are opened, text is kept in order, broken markup is refused", () => {
   const b = blocks('<div class="w"><h2 class="x">A</h2><p>One</p></div><ul><li>x</li></ul>loose');
   assert.deepEqual(b?.map((x) => x.tag), ["h2", "p", "ul", "p"]);
-  assert.equal(b?.[0].inner, "A");
   assert.equal(blocks("<p>open <b>bold</p>"), null);
 });
 
-test("a TTR OS body gets the site's sections, columns, FAQ accordion, booking band and contact row", () => {
-  const doc = ttrPage([
-    { html: "<p>Intro words.</p>" },
-    { h: "What to expect" },
-    { html: "<p>Lead.</p>" },
+test("a section the page fixer adds to an existing page: the page's boxed two-column block with its photo, then the band", () => {
+  const html = renderAt(drafts, "/services/cosmetic-dentistry/dental-bonding/");
+  const added = html.slice(html.indexOf('<style id="ttr-design">'));
+  // Not a bare full-width dump: a band, the boxed column, the heading, the text beside a photo.
+  assert.match(added, /<section class="ttr-sec ttr-(dark|light) ttr-split-sec"><div class="ttr-in"><div class="ttr-split[^"]*"><div class="ttr-words"><h2 class="ttr-h">How much does dental bonding cost at Ideal Dental Solutions\?<\/h2><div class="ttr-text"><p>/);
+  // The bonding photo on the bonding page.
+  assert.match(between(added, "ttr-split-sec", "</section>"), /dental-bonding-image\.webp/);
+  // Above it is the FAQ section (cream), so it is a dark band, as the service pages alternate.
+  assert.match(added, /ttr-sec ttr-dark ttr-split-sec/);
+  // Then the call to action band, with the button and the tap-to-call.
+  assert.match(added, /ttr-cta[\s\S]*href="\/appointment\/">Schedule Appointment<\/a><a class="ttr-btn" href="tel:\+17034420442">\(703\) 442-0442</);
+  // The page's own sections are untouched and before it.
+  const plain = renderAt(seed, "/services/cosmetic-dentistry/dental-bonding/");
+  const from = html.indexOf('<main id="main"');
+  const len = html.indexOf('<style id="ttr-design">') - from;
+  assert.equal(html.slice(from, from + len), plain.slice(plain.indexOf('<main id="main"'), plain.indexOf('<main id="main"') + len));
+});
+
+test("lists become check lists and an added FAQ becomes the accordion with FAQ data", () => {
+  const inv = renderAt(drafts, "/services/cosmetic-dentistry/invisalign/");
+  assert.match(between(inv, "<section class=\"ttr-sec", CTA), /<div class="ttr-text">[\s\S]*<ul><li>/);
+  assert.match(inv, /\.ttr-text ul>li::before\{/);
+  assert.match(between(inv, "ttr-split-sec", "</section>"), /img-238461\.webp/); // the aligner photo
+  const gum = renderAt(drafts, "/services/periodontic-dentistry/gum-disease-treatment/");
+  const faqSec = between(gum, "ttr-sec ttr-light ttr-faq", "</section>");
+  assert.ok(count(faqSec, /<details class="ttr-q"/g) >= 2);
+  assert.match(faqSec, /<h2 class="ttr-h">Frequently asked questions about gum disease treatment<\/h2>/);
+  assert.ok(faqs(gum).some((f) => f.q === "Is gum disease treatment painful?"));
+});
+
+test("a new TTR OS page: hero, sections with photos, icon cards, FAQ, then the band; one H1; words once", () => {
+  const html = renderAt(drafts, "/same-day-dentures/");
+  assert.equal(count(html, /<h1[\s>]/g), 1);
+  const order = [...html.matchAll(/<section class="ttr-sec ttr-(?:dark|light) ([\w-]+)"/g)].map((m) => m[1]);
+  assert.ok(order.includes("ttr-split-sec") && order.includes("ttr-cards-sec"), order.join());
+  assert.deepEqual(order.slice(-2), ["ttr-faq", "ttr-cta"]);
+  // No two dark bands in a row.
+  const tones = [...html.matchAll(/<section class="ttr-sec ttr-(dark|light) /g)].map((m) => m[1]);
+  for (let i = 1; i < tones.length - 1; i++) assert.ok(!(tones[i] === "dark" && tones[i - 1] === "dark"), tones.join());
+  // Real photos from the library, never twice; the site's icons.
+  const photos = [...html.matchAll(/class="ttr-(?:photo|cta-bg)"[^>]*src="([^"]+)"/g)].map((m) => m[1].replace(/\.webp$/, "").replace(/(\.(?:png|jpe?g))\.webp$/, "$1"));
+  assert.ok(photos.length >= 3);
+  assert.equal(new Set(photos).size, photos.length);
+  for (const p of photos) assert.ok(PHOTOS.some((x) => p.startsWith(x.src.replace(/\.webp$/, ""))), p);
+  assert.match(html, /class="ttr-icon" src="\/wp-content\/uploads\/2026\/05\/icon-/);
+  // The closing "Ready to ..." section is the band, with its own words.
+  assert.match(between(html, CTA, "</section>"), /Ready to Restore Your Smile with Dentures\?/);
+  assert.equal(count(main(html), /Ready to Restore Your Smile with Dentures\?/g), 1);
+  assert.ok(faqs(html).length >= 2);
+});
+
+test("the H2 titles and paragraphs of a new page are all printed, once, in order", () => {
+  const items = [
+    { text: [ptBlock("Opening answer.")] },
+    { h: "What is a dental implant?", level: "h2" },
+    { text: [ptBlock("Part one."), ptBlock("One", "normal", "bullet"), ptBlock("Two", "normal", "bullet"), ptBlock("Three", "normal", "bullet")] },
+    { h: "How the process works", level: "h2" },
     { h: "Consultation", level: "h3" },
-    { html: "<p>Step one.</p>" },
+    { text: [ptBlock("Step one.")] },
     { h: "Placement", level: "h3" },
-    { html: "<p>Step two.</p>" },
-    { h: "Why patients choose us" },
-    { html: "<p>First.</p><p>Second.</p>" },
-    { h: "Frequently Asked Questions" },
+    { text: [ptBlock("Step two.")] },
+    { h: "Frequently asked questions", level: "h2" },
     { h: "Does it hurt?", level: "h3" },
-    { html: "<p>Answer one.</p>" },
-    { h: "How long does it take?", level: "h3" },
-    { html: "<p>Answer two.</p>" },
-  ]);
-  const html = render(doc);
-  // The body's own words are all there, once.
-  for (const w of ["Intro words.", "Lead.", "Step one.", "Step two.", "First.", "Second.", "Answer one.", "Answer two."]) assert.equal(html.split(w).length, 2, w);
-  // page-929's own sections: the intro and light sections are aa20001, dark ones aa30001, alternating.
-  const boxes = [...html.matchAll(/elementor-element-(aa[0-9]{5}) e-flex e-con-boxed e-con e-parent ttr-sec/g)].map((m) => m[1]);
-  assert.deepEqual(boxes, ["aa20001", "aa30001", "aa20001", "aa60001", "aa70001", "aa20001"]);
-  assert.match(html, /elementor-element-aa20003 [^"]*ttr-text[^>]*><p>Intro words\./);
-  assert.match(html, /elementor-element-aa30002 [\s\S]*?What to expect/);
-  // No photos in the body (between the banner and the footer).
-  const body = html.slice(html.indexOf("elementor-element-aa20001 e-flex"), html.indexOf('class="ttr-contact-row"'));
-  assert.doesNotMatch(body, /<img\s/);
-  // As on page-929: the call to action band, then the FAQ, then (from the footer) the contact row.
-  assert.equal((html.match(/ttr-sec ttr-cta"/g) || []).length, 1);
-  const at = (needle: string) => html.indexOf(needle);
-  assert.ok(at("ttr-sec ttr-cta") < at("elementor-element-aa70001 e-flex") && at("elementor-element-aa70001 e-flex") < at('class="ttr-contact-row"'));
-  assert.equal((html.match(/<details [^>]*class="e-n-accordion-item"/g) || []).length, 2);
-  assert.match(html, /ttr-cta[\s\S]*The Art of Exceptional Smiles[\s\S]*href="\/appointment\/">Schedule Appointment</);
-  assert.match(html, /ttr-contact[\s\S]*8280 Greensboro Drive, Unit 105, McLean, VA 22102[\s\S]*Every Other Saturday: 8am – 2pm/);
-  // The hero H1 stays the only H1.
-  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-});
-
-test("a closing booking section becomes the call to action band (no second band)", () => {
-  const html = render(ttrPage([{ h: "About" }, { html: "<p>Text.</p>" }, { h: "Schedule your visit today" }, { html: "<p>Call or book online.</p>" }]));
-  assert.match(html, /ttr-cta[\s\S]*Schedule your visit today[\s\S]*Call or book online\.[\s\S]*Schedule Appointment/);
+    { text: [ptBlock("Answer one.")] },
+    { h: "How long does it last?", level: "h3" },
+    { text: [ptBlock("Answer two.")] },
+    { h: "Schedule your visit", level: "h2" },
+    { text: [ptBlock("Call or book online.")] },
+  ];
+  const docs = [...seed, newPage(seed, "t", "/dental-implants-tysons/", "Dental Implants in Tysons, VA", items)];
+  const full = renderAt(docs, "/dental-implants-tysons/");
+  const html = main(full);
+  const order = ["Opening answer.", "What is a dental implant?", "Part one.", "How the process works", "Step one.", "Step two.", "Does it hurt?", "Answer one.", "Answer two.", "Schedule your visit", "Call or book online."];
+  let at = 0;
+  for (const w of order) {
+    assert.equal(html.split(w).length, 2, w);
+    assert.ok(html.indexOf(w) > at, w);
+    at = html.indexOf(w);
+  }
+  assert.match(html, /ttr-sec ttr-light ttr-intro[\s\S]*Opening answer\./);
+  assert.match(html, /ttr-cards-sec[\s\S]*class="ttr-card-h">Consultation</);
+  assert.match(html, /ttr-cta[\s\S]*Schedule your visit[\s\S]*Call or book online\.[\s\S]*Schedule Appointment/);
   assert.doesNotMatch(html, /The Art of Exceptional Smiles/);
-  assert.equal((html.match(/ttr-sec ttr-cta"/g) || []).length, 1);
 });
 
-test("bold question paragraphs under a FAQ heading become accordion items", () => {
-  const html = render(ttrPage([{ h: "FAQs" }, { html: "<p><strong>Is it safe?</strong></p><p>Yes.</p><p><strong>Is it quick?</strong></p><p>Often.</p>" }]));
-  assert.equal((html.match(/class="e-n-accordion-item"/g) || []).length, 2);
+test("a page fixer section in the middle of a page stays where it was put", () => {
+  const page = seed.find((d) => d.path === "/services/cosmetic-dentistry/invisalign/")!;
+  const content = page.content as Fields[];
+  const mid = { ...page, content: [...content.slice(0, 2), fixerSection([ptBlock("A heading", "h2"), ptBlock("Some words.")]), ...content.slice(2)] };
+  const docs = seed.map((d) => (d === page ? mid : d));
+  const html = renderAt(docs, String(page.path));
+  const second = (content[2].elId as string) || "";
+  assert.ok(html.indexOf("Some words.") < html.indexOf(`elementor-element-${second}`));
+  assert.equal(count(html, /ttr-sec ttr-dark ttr-cta/g), 1);
 });
 
-test("the designed page keeps the page's one small stylesheet (no class the bundle dropped)", () => {
-  const html = optimizeHtml(render(ttrPage([{ h: "A" }, { html: "<p>B</p>" }, { h: "FAQ" }, { h: "Q1?", level: "h3" }, { html: "<p>a</p>" }, { h: "Q2?", level: "h3" }, { html: "<p>b</p>" }])));
-  assert.equal((html.match(/<link rel="stylesheet"[^>]*href="\/[^"]*"/g) || []).length, 1);
+test("inline colours from the hero are dropped; the page keeps its one small stylesheet", () => {
+  const items = [{ text: [{ _type: "htmlBlock", _key: "h", html: '<p style="color:#ffffff;">White words.</p>' }] }, { h: "A", level: "h2" }, { text: [ptBlock("B")] }];
+  const docs = [...seed, newPage(seed, "c", "/x-test/", "Test page", items)];
+  const html = renderAt(docs, "/x-test/");
+  assert.match(html, /<p>White words\.<\/p>/);
+  assert.equal(count(html, /<link rel="stylesheet"[^>]*href="\/[^"]*"/g), 1);
   assert.ok(markupTokens(html).has("ttr-cta"));
-});
-
-test("contact row reads the footer", () => {
-  const c = footerContact(site.settings.footer);
-  assert.equal(c.address, "8280 Greensboro Drive, Unit 105, McLean, VA 22102");
-  assert.equal(c.phone, "(703) 442-0442");
-  assert.equal(c.hours.length, 4);
 });
 
 test("the WebP pass leaves a phone copy URL alone", () => {
@@ -116,83 +152,9 @@ test("the WebP pass leaves a phone copy URL alone", () => {
   assert.match(html, /url\(\/wp-content\/uploads\/2026\/07\/A7402212-web\.jpg\.webp\)/);
 });
 
-test("a TTR OS v2 page (migration 0685: hero, then aa20001 holding one aa20003 article) gets the design", () => {
-  const base = pages.find((p) => p._id === "page-929")!;
-  const content = base.content as Fields[];
-  const hero = { ...content[0], children: (content[0].children as Fields[]).filter((c) => c.elId === "aa10002") };
-  const article =
-    '<h2 style="color:#ffffff;">What to expect</h2><p style="color:#ffffff;">Lead.</p><h2>Frequently Asked Questions</h2><h3>Does it hurt?</h3><p>No.</p><h3>How long?</h3><p>An hour.</p>';
-  const body = { ...content[1], children: [{ ...(content[1].children as Fields[])[1], body: [{ _type: "htmlBlock", _key: "b", html: article }] }] };
-  const doc = { ...base, _id: "drafts.v2", path: "/dental-implants-tysons/", content: [hero, body] } as PageDoc;
-  assert.equal(isTtrBody(doc.content), true);
-  const html = render(doc);
-  assert.match(html, /elementor-element-aa20001 e-flex[^"]*ttr-light[\s\S]*?elementor-element-aa20002 [\s\S]*?What to expect/);
-  assert.equal((html.match(/class="e-n-accordion-item"/g) || []).length, 2);
-  // The article's inline white is overridden inside the designed sections, so headings and text stay readable.
-  assert.match(html, /\.ttr-sec \.ttr-text \[style\*="color"\][^{]*\{color:inherit!important\}/);
-  assert.equal(html.split("Lead.").length, 2);
-});
-
-test("related services become text cards, with no images", () => {
-  const html = render(
-    ttrPage([
-      { h: "About" },
-      { html: "<p>Text.</p>" },
-      { h: "Related services" },
-      { html: '<ul><li><a href="/services/a/">Service A</a>: one line.</li><li><a href="/services/b/">Service B</a>: another.</li></ul>' },
-    ]),
-  );
-  assert.equal((html.match(/class="ttr-card"/g) || []).length, 2);
-  const related = html.slice(html.indexOf("Related services"), html.indexOf('class="ttr-contact-row"'));
-  assert.match(related, /href="\/services\/a\/"/);
-  assert.doesNotMatch(related, /<img\s/);
-});
-
-test("the real v2 draft shape: one aa20001 holding a flat run of aa20003 text and aa10002 H2/H3 widgets", () => {
-  const base = pages.find((p) => p._id === "page-929")!;
-  const content = base.content as Fields[];
-  const heroKids = content[0].children as Fields[];
-  const h1 = heroKids.find((c) => c.elId === "aa10002")!;
-  const textW = (content[1].children as Fields[]).find((c) => c.elId === "aa20003")!;
-  const h = (tag: string, title: string, k: string) => ({ ...h1, _key: k, title, tpl: String(h1.tpl).replace(/<h1 /, `<${tag} `).replace(/<\/h1>/, `</${tag}>`) });
-  const t = (html: string, k: string) => ({ ...textW, _key: k, body: [{ _type: "htmlBlock", _key: `b${k}`, html }] });
-  const run = [
-    t('<p style="color:#ffffff;">Opening answer.</p>', "1"),
-    h("h2", "What is a dental implant?", "2"),
-    t("<p>Part one.</p><ul><li>One</li><li>Two</li></ul>", "3"),
-    h("h2", "How the process works", "4"),
-    t("<p>Part two.</p>", "5"),
-    h("h2", "Frequently asked questions", "6"),
-    h("h3", "Does it hurt?", "7"),
-    t("<p>Answer one.</p>", "8"),
-    h("h3", "How long does it last?", "9"),
-    t("<p>Answer two.</p>", "10"),
-  ];
-  const doc = { ...base, _id: "drafts.real-v2", path: "/dental-implants-tysons/", content: [{ ...content[0], children: [h1] }, { ...content[1], children: run }] } as PageDoc;
-  assert.equal(isTtrBody(doc.content), true);
-  const html = render(doc);
-  const boxes = [...html.matchAll(/elementor-element-(aa[0-9]{5}) e-flex e-con-boxed e-con e-parent ttr-sec/g)].map((m) => m[1]);
-  // Intro (light), two H2 sections (dark, light), then the call to action band, the FAQ and the contact row.
-  assert.deepEqual(boxes, ["aa20001", "aa30001", "aa20001", "aa60001", "aa70001", "aa20001"]);
-  assert.equal((html.match(/<details [^>]*class="e-n-accordion-item"/g) || []).length, 2);
-  for (const w of ["Opening answer.", "Part one.", "Part two.", "Answer one.", "Answer two."]) assert.equal(html.split(w).length, 2, w);
-  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-});
-
-test("real drafts: random element ids, matched by page-929's classes in the templates", () => {
-  const base = pages.find((p) => p._id === "page-929")!;
-  const content = base.content as Fields[];
-  const h1 = (content[0].children as Fields[]).find((c) => c.elId === "aa10002")!;
-  const textW = (content[1].children as Fields[]).find((c) => c.elId === "aa20003")!;
-  const rid = (n: number) => `${(0x10000000 + n * 7919).toString(16)}`;
-  const h = (tag: string, title: string, n: number) => ({ ...h1, _key: `h${n}`, elId: rid(n), title, tpl: String(h1.tpl).replace(/<h1 /, `<${tag} `).replace(/<\/h1>/, `</${tag}>`) });
-  const t = (html: string, n: number) => ({ ...textW, _key: `t${n}`, elId: rid(n), body: [{ _type: "htmlBlock", _key: `b${n}`, html }] });
-  const hero = { ...content[0], elId: rid(100), children: [h("h1", "Dental Implants in Tysons, VA", 101)] };
-  const body = { ...content[1], elId: rid(200), children: [t("<p>Intro.</p>", 1), h("h2", "Section", 2), t("<p>Text.</p>", 3), h("h2", "FAQ", 4), h("h3", "Q1?", 5), t("<p>A1.</p>", 6), h("h3", "Q2?", 7), t("<p>A2.</p>", 8)] };
-  const doc = { ...base, _id: "drafts.random-ids", path: "/dental-implants-tysons/", content: [hero, body] } as PageDoc;
-  assert.equal(isTtrBody(doc.content), true);
-  const html = render(doc);
-  assert.match(html, /elementor-element-aa30001 e-flex/);
-  assert.equal((html.match(/<details [^>]*class="e-n-accordion-item"/g) || []).length, 2);
-  assert.doesNotMatch(html, /ttr-design:/);
+test("photo library: every photo exists, and no generated image is in it", () => {
+  for (const p of PHOTOS) {
+    assert.ok(readFileSync(new URL(`../public${p.src}`, import.meta.url)).length > 1000, p.src);
+    assert.doesNotMatch(p.src, /gemini|chatgpt|generated/i);
+  }
 });
