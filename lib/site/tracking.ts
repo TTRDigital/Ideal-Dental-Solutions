@@ -11,12 +11,28 @@
 export const GA4_ID = "G-55S3P7PW3V";
 export const TTR_SITE_ID = "H1QeRbEKxfQo2axph4VByw";
 
+/**
+ * Conversion events (TTR-3566). The old WordPress site sent them; the rebuilt site sent none, so Google Analytics saw no
+ * phone taps or form leads after Sep 9. The names are the ones TTR OS counts: phone_call_click (a tap on a phone number)
+ * and generate_lead (a form sent and accepted: Elementor's own submit_success, which fires only on the success answer from
+ * /wp-admin/admin-ajax.php, so a blocked or failed form is not counted). One event per tap and one per accepted form.
+ * Events go into the gtag queue, so they are sent once Google's script has loaded (it starts on the first touch or click).
+ */
+export const CONVERSION_SCRIPT =
+  `<script>(function(){function ev(n,p){try{p.transport_type="beacon";window.gtag("event",n,p)}catch(e){}}` +
+  `document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="tel:"]');` +
+  `if(a)ev("phone_call_click",{link_url:a.getAttribute("href"),page_path:location.pathname})},true);` +
+  `var n=0,t=setInterval(function(){var j=window.jQuery;if(j){clearInterval(t);` +
+  `j(document).on("submit_success",".elementor-form",function(){ev("generate_lead",{form_name:this.getAttribute("name")||"",page_path:location.pathname})})}` +
+  `else if(++n>100)clearInterval(t)},200)})();</script>`;
+
 const TAGS = [
   // Versioned address, cached for a year (TTR-2524); page views go to the same host.
   `<script async src="https://portal.ttrdigitalmarketing.com/api/site/script/5a23a7758595" data-site="${TTR_SITE_ID}"></script>`,
   `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${GA4_ID}");` +
     `(function(){var d=0;function l(){if(d)return;d=1;var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=${GA4_ID}";document.head.appendChild(s)}` +
     `["pointerdown","keydown","scroll","touchstart"].forEach(function(e){addEventListener(e,l,{once:true,passive:true})})})();</script>`,
+  CONVERSION_SCRIPT,
 ].join("\n");
 
 export function withTracking(html: string) {
