@@ -5,10 +5,10 @@ import { renderDocument, type PageDoc } from "../lib/site/render.ts";
 import { buildSiteData, type SeedDoc } from "../lib/site/local.ts";
 import { markupTokens, optimizeHtml } from "../lib/site/optimize.ts";
 import { faqs, seoPass } from "../lib/site/seo-pass.ts";
-import { DIRECTION, relatedServices } from "../lib/site/ttr-page.ts";
+import { relatedServices } from "../lib/site/ttr-page.ts";
 import { newPage, ptBlock, ttrDrafts } from "./fixtures/ttr-os.ts";
 
-// TTR-3659: the content page template for new TTR OS pages (both directions share these checks).
+// TTR-3659: the content page template for new TTR OS pages (the live service pages' layout).
 const seed = JSON.parse(readFileSync(new URL("../content/seed.json", import.meta.url), "utf8")) as SeedDoc[];
 const opts = { projectId: "ncba5cqx", dataset: "production", origin: "https://idealdentalsolutions.com" };
 function renderAt(docs: SeedDoc[], path: string) {
@@ -43,7 +43,7 @@ const html = main(full)
   .replace(/<nav class="tp-b-toc"[\s\S]*?<\/nav>/, "")
   .replace(/<script type="application\/ld\+json" id="ttr-article">[\s\S]*?<\/script>/, "");
 
-test(`direction ${DIRECTION}: every word once, in the writer's order; one H1`, () => {
+test(`every word once, in the writer's order; one H1`, () => {
   const order = ["Dental Implants in Tysons, VA", "Opening answer.", "What is a dental implant?", "Part one.", "How the process works", "Step one.", "Step two.", "Does it hurt?", "Answer one.", "Answer two.", "Schedule your visit", "Call or book online."];
   let at = 0;
   for (const w of order) {
@@ -67,7 +67,7 @@ test("hero: a practice photo loaded first and preloaded, the H1, the booking lin
 });
 
 test("short answer card, trust row, About the author, Article data", () => {
-  assert.match(html, /class="tp-answer"><p class="tp-card-h">In short<\/p>[\s\S]*Opening answer\./);
+  assert.match(html, /class="tp-answer"><p class="tp-label">In short<\/p>[\s\S]*Opening answer\./);
   assert.match(html, /DDS, Georgetown University[\s\S]*href="\/locations\/tysons\/">Tysons</);
   assert.match(html, /aria-label="About the author"[\s\S]*received his DDS from Georgetown University/);
   const ld = /<script type="application\/ld\+json" id="ttr-article">([\s\S]*?)<\/script>/.exec(full)?.[1] || "{}";
