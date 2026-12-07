@@ -38,7 +38,10 @@ const items = [
 const docs = [...seed, newPage(seed, "t", "/dental-implants-tysons/", "Dental Implants in Tysons, VA", items)];
 const full = renderAt(docs, "/dental-implants-tysons/");
 // Direction B's "On this page" list repeats the H2 titles; it is left out of the word checks.
-const html = main(full).replace(/<nav class="tp-b-toc"[\s\S]*?<\/nav>/, "");
+// The Article data repeats the H1 as its headline; also left out.
+const html = main(full)
+  .replace(/<nav class="tp-b-toc"[\s\S]*?<\/nav>/, "")
+  .replace(/<script type="application\/ld\+json" id="ttr-article">[\s\S]*?<\/script>/, "");
 
 test(`direction ${DIRECTION}: every word once, in the writer's order; one H1`, () => {
   const order = ["Dental Implants in Tysons, VA", "Opening answer.", "What is a dental implant?", "Part one.", "How the process works", "Step one.", "Step two.", "Does it hurt?", "Answer one.", "Answer two.", "Schedule your visit", "Call or book online."];
@@ -61,6 +64,17 @@ test("hero: a practice photo loaded first and preloaded, the H1, the booking lin
   assert.match(full, /<link id="ttr-hero-preload" rel="preload" as="image" imagesrcset="[^"]*768w/);
   assert.match(html, /href="\/appointment\/">Schedule Appointment</);
   assert.match(html, /href="tel:\+17034420442"/);
+});
+
+test("short answer card, trust row, About the author, Article data", () => {
+  assert.match(html, /class="tp-answer"><p class="tp-card-h">In short<\/p>[\s\S]*Opening answer\./);
+  assert.match(html, /DDS, Georgetown University[\s\S]*href="\/locations\/tysons\/">Tysons</);
+  assert.match(html, /aria-label="About the author"[\s\S]*received his DDS from Georgetown University/);
+  const ld = /<script type="application\/ld\+json" id="ttr-article">([\s\S]*?)<\/script>/.exec(full)?.[1] || "{}";
+  const article = JSON.parse(ld);
+  assert.equal(article["@type"], "Article");
+  assert.equal(article.headline, "Dental Implants in Tysons, VA");
+  assert.equal(article.author.name, "Ideal Dental Solutions");
 });
 
 test("the dentist's byline, the FAQ, related services and the address and hours", () => {
