@@ -322,8 +322,21 @@ function inlineImages(html: string) {
   return html.replace(INLINE_IMAGE, (uri, _ext: string, data: string) => inlineFiles[inlineHash(data)] || uri);
 }
 
+/**
+ * TTR OS new pages (TTR-3659): their section headings reuse the banner heading widget (aa10002), which page 929's CSS makes white,
+ * 34% wide and 36px. Inside the body container (aa20001) that printed white on the cream page. Here those headings take the body
+ * heading style (aa20002: black, bold) at full width. Only TTR OS pages put aa10002 inside aa20001, so no other page changes.
+ */
+const TTR_OS_HEADINGS =
+  '<style id="ttr-os-headings">.elementor-element-aa20001 .elementor-element.elementor-element-aa10002{width:100%;max-width:100%;--container-widget-width:100%;padding:24px 0 8px}' +
+  ".elementor-element-aa20001 .elementor-element.elementor-element-aa10002 .elementor-heading-title{color:#000;font-size:28px;font-weight:700;line-height:1.3em}" +
+  ".elementor-element-aa20001 .elementor-element.elementor-element-aa10002 h3.elementor-heading-title{font-size:22px;line-height:1.4em}" +
+  "@media (max-width:767px){.elementor-element-aa20001 .elementor-element.elementor-element-aa10002 .elementor-heading-title{font-size:24px}.elementor-element-aa20001 .elementor-element.elementor-element-aa10002 h3.elementor-heading-title{font-size:20px}}</style>";
+
 function guard(html: string) {
-  return html.includes('id="overflow-guard"') ? html : html.replace("</head>", `${GUARD}\n</head>`);
+  const out = html.includes('id="overflow-guard"') ? html : html.replace("</head>", `${GUARD}\n</head>`);
+  // Only pages with the TTR OS body container get the heading fix.
+  return out.includes("elementor-element-aa20001") && !out.includes('id="ttr-os-headings"') ? out.replace("</head>", `${TTR_OS_HEADINGS}\n</head>`) : out;
 }
 
 export function optimizeHtml(html: string) {
