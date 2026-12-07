@@ -54,13 +54,25 @@ const U = "/wp-content/uploads/";
 /** Dr. Adili as About Us shows him (photo and wording), and his profile page. */
 const DENTIST = {
   name: "Dr. Mehdi S. Adili, DDS",
-  role: "Principal dentist and prosthodontist",
-  note: "Georgetown University DDS, over 20 years of clinical experience",
+  // His profile page's title and the About Us bio, word for word (the brain: approved wording only).
+  role: "Prosthodontist at Ideal Dental Solutions",
+  bio: "Dr. Adili, our principal dentist, received his DDS from Georgetown University and completed advanced training in TMJ disorders and restorative treatments. With over 20 years of clinical experience and a specialization in prosthodontics, he excels in transforming challenging cosmetic problems into beautiful smiles.",
   href: "/dr-mehdi-adili/",
   photo: `${U}2026/05/img-2364234-269x300.png.webp`,
   width: 269,
   height: 300,
 };
+
+/** Trust: Dr. Adili's credentials as About Us states them, and the town pages the site already has (one office, in McLean). */
+const CREDENTIALS = ["DDS, Georgetown University", "Over 20 years of clinical experience", "Specialization in prosthodontics"];
+const AREAS: [string, string][] = [
+  ["Tysons", "/locations/tysons/"],
+  ["Vienna", "/locations/vienna/"],
+  ["Falls Church", "/locations/falls-church/"],
+  ["Great Falls", "/locations/great-falls/"],
+  ["Potomac", "/locations/potomac/"],
+];
+const SITE = "https://idealdentalsolutions.com";
 
 /** The practice's own photos used for the hero (each direction has its own). */
 const HEROES: Record<"a" | "b", { src: string; width: number; height: number; alt: string; position: string }> = {
@@ -151,6 +163,43 @@ function byline(cls = "") {
   return `<div class="tp-by${cls ? ` ${cls}` : ""}"><img class="tp-by-photo" src="${DENTIST.photo}" width="${DENTIST.width}" height="${DENTIST.height}" alt="${escapeAttr(DENTIST.name)}" loading="lazy" decoding="async"><div class="tp-by-words"><span class="tp-by-label">Ideal Dental Solutions, led by</span> <a class="tp-by-name" href="${DENTIST.href}">${DENTIST.name}</a> <span class="tp-by-role">${DENTIST.role}</span></div></div>`;
 }
 
+const CHECKMARK = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/** Credentials and the areas served, as a quiet row of facts. */
+function trust(cls = "") {
+  const creds = CREDENTIALS.map((c) => `<li>${CHECKMARK}<span>${c}</span></li>`).join("");
+  const areas = AREAS.map(([t, h]) => `<a href="${h}">${t}</a>`).join(", ");
+  return `<ul class="tp-trust${cls ? ` ${cls}` : ""}">${creds}<li>${CHECKMARK}<span>One office in McLean, serving ${areas}</span></li></ul>`;
+}
+
+/** The writer's opening text as the short answer card. */
+function answer(intro: Block[]) {
+  return intro.length ? `<div class="tp-answer"><p class="tp-card-h">In short</p>${text(join(intro), "tp-lead")}</div>` : "";
+}
+
+/** About the author: the practice (the brain: practice as author until Dr. Adili confirms the clinical text), with his bio. */
+function aboutBox() {
+  return `<aside class="tp-about" aria-label="About the author"><img class="tp-about-photo" src="${DENTIST.photo}" width="${DENTIST.width}" height="${DENTIST.height}" alt="${escapeAttr(DENTIST.name)}" loading="lazy" decoding="async"><div><p class="tp-card-h">About the author</p><p class="tp-about-name">Ideal Dental Solutions</p><p>${DENTIST.bio}</p><p><a class="tp-about-link" href="${DENTIST.href}">Meet ${DENTIST.name}</a></p></div></aside>`;
+}
+
+/** Article structured data (FAQPage comes from lib/site/seo-pass.ts). */
+function articleData(L: Laid, path: string) {
+  const url = `${SITE}${path || "/"}`;
+  const org = { "@type": "Dentist", "@id": `${SITE}/#organization`, name: "Ideal Dental Solutions", url: `${SITE}/`, telephone: "+1-703-442-0442" };
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": `${url}#article`,
+    headline: L.h1,
+    mainEntityOfPage: url,
+    image: `${SITE}${DIRECTION === "b" ? HEROES.b.src : HEROES.a.src}`,
+    author: org,
+    publisher: org,
+    about: { "@type": "MedicalBusiness", name: "Ideal Dental Solutions", address: { "@type": "PostalAddress", streetAddress: "8280 Greensboro Drive, Unit 105", addressLocality: "McLean", addressRegion: "VA", postalCode: "22102", addressCountry: "US" } },
+  };
+  return `<script type="application/ld+json" id="ttr-article">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+}
+
 function hours() {
   return `<ul class="tp-hours">${HOURS.map(([d, h]) => `<li><span>${d}</span><span>${h}</span></li>`).join("")}</ul>`;
 }
@@ -209,7 +258,7 @@ function directionA(L: Laid, photos: PhotoPicker): string {
   const kicker = groupOf(L.h1, L.intro.map((b) => b.html).join(" "));
   let out = `<section class="tp-hero tp-a-hero">${heroImg(hero)}<div class="tp-in"><p class="tp-kicker">${escapeHtml(kicker)} · McLean &amp; Tysons, VA</p><h1 class="tp-h1">${escapeHtml(L.h1)}</h1><p class="tp-hero-sub">${ADDRESS}</p>${actions()}</div></section>`;
   out += `<div class="tp-a-bybar"><div class="tp-in">${byline()}<a class="tp-a-call" href="${TEL}">Questions? <strong>${PHONE}</strong></a></div></div>`;
-  if (L.intro.length) out += `<section class="tp-band tp-light tp-a-intro"><div class="tp-in">${text(join(L.intro), "tp-lead")}</div></section>`;
+  out += `<section class="tp-band tp-light tp-a-intro"><div class="tp-in">${answer(L.intro)}${trust()}</div></section>`;
   let tone: "light" | "dark" = "light";
   let flip = false;
   for (const s of L.secs) {
@@ -229,6 +278,7 @@ function directionA(L: Laid, photos: PhotoPicker): string {
     flip = !flip;
   }
   if (L.faq) out += `<section class="tp-band tp-light tp-faq"><div class="tp-in tp-faq-in">${L.faq.title ? `<h2 class="tp-h2 tp-center" id="faq">${clean(L.faq.title)}</h2>` : ""}${text(join(L.faq.lead), "tp-center")}${faqList(L.faq.items)}</div></section>`;
+  out += `<section class="tp-band tp-light tp-a-about"><div class="tp-in">${aboutBox()}</div></section>`;
   if (L.related.length) out += `<section class="tp-band tp-cream2 tp-related"><div class="tp-in"><h2 class="tp-h2">Related services</h2>${relatedCards(L.related)}</div></section>`;
   const cta = photos.pick("treatment room comfort office");
   const c = L.closing;
@@ -244,7 +294,7 @@ function directionB(L: Laid, photos: PhotoPicker): string {
   const toc = L.secs.filter((s) => s.title).map((s) => `<li><a href="#${slug(s.title!)}">${escapeHtml(plainText(s.title!))}</a></li>`);
   if (L.faq) toc.push(`<li><a href="#faq">${escapeHtml(plainText(L.faq.title || "Frequently asked questions"))}</a></li>`);
   let out = `<section class="tp-b-hero"><div class="tp-b-hero-words"><p class="tp-kicker">${escapeHtml(kicker)} · McLean &amp; Tysons, VA</p><h1 class="tp-h1">${escapeHtml(L.h1)}</h1>${byline("tp-b-by")}${actions()}</div><div class="tp-b-hero-media">${heroImg(hero)}</div></section>`;
-  let body = L.intro.length ? text(join(L.intro), "tp-lead") : "";
+  let body = `${answer(L.intro)}${trust("tp-b-trust")}`;
   let n = 0;
   for (const s of L.secs) {
     n++;
@@ -260,6 +310,7 @@ function directionB(L: Laid, photos: PhotoPicker): string {
   }
   if (L.faq) body += `<section class="tp-b-sec tp-b-faq"><h2 class="tp-h2" id="faq">${clean(L.faq.title || "Frequently asked questions")}</h2>${text(join(L.faq.lead))}${faqList(L.faq.items)}</section>`;
   const c = L.closing;
+  body += aboutBox();
   if (c) body += `<section class="tp-b-sec tp-b-close"><h2 class="tp-h2">${clean(c.title || "")}</h2>${text(join(c.body))}${actions()}</section>`;
   const aside = `<aside class="tp-b-aside"><div class="tp-b-sticky">${toc.length ? `<nav class="tp-b-toc" aria-label="On this page"><p class="tp-card-h">On this page</p><ol>${toc.join("")}</ol></nav>` : ""}<div class="tp-b-book"><p class="tp-card-h">Book a visit</p><p class="tp-b-book-addr">${ADDRESS}</p>${hours()}${actions("tp-stack")}</div></div></aside>`;
   out += `<div class="tp-b-main"><div class="tp-in tp-b-grid"><article class="tp-b-article">${body}</article>${aside}</div></div>`;
@@ -282,7 +333,7 @@ export function contentPage(list: Block[], page: PageInfo): string {
   photos.take(HEROES.b.src);
   const L = lay(list, page);
   const html = DIRECTION === "b" ? directionB(L, photos) : directionA(L, photos);
-  return `${STYLE_COMMON}${DIRECTION === "b" ? STYLE_B : STYLE_A}<div class="tp tp-${DIRECTION}">${html}</div>`;
+  return `${STYLE_COMMON}${DIRECTION === "b" ? STYLE_B : STYLE_A}${articleData(L, page.path || "")}<div class="tp tp-${DIRECTION}">${html}</div>`;
 }
 
 /* ---------------- styles ---------------- */
@@ -325,6 +376,16 @@ const STYLE_COMMON = `<style id="ttr-page">
 .tp .tp-by-name:hover{text-decoration:underline}
 .tp-by-role{font-size:14px;color:#555}
 .tp-card-h{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--orange-d);margin:0 0 12px}
+.tp-answer{background:#fff;border:1px solid var(--line);border-left:5px solid var(--orange);border-radius:16px;padding:26px 30px;max-width:900px}
+.tp-answer .tp-card-h{margin-bottom:8px}
+.tp-trust{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-wrap:wrap;gap:10px 28px;font-size:15px;color:var(--ink)}
+.tp-trust li{display:flex;align-items:flex-start;gap:8px;margin:0}
+.tp-trust svg{flex:none;color:var(--orange);margin-top:3px}
+.tp-trust a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.tp-about{display:flex;gap:28px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px;max-width:900px}
+.tp img.tp-about-photo{flex:none;width:120px;height:134px;border-radius:14px;object-fit:cover;object-position:center 15%;background:var(--cream2)}
+.tp-about p{margin:0 0 10px}.tp-about-name{font-size:21px;font-weight:700;color:var(--ink)}
+.tp .tp-about-link{font-weight:700;color:var(--orange-d)}
 .tp-hours{list-style:none;padding:0;margin:12px 0 0;font-size:15px}
 .tp-hours li{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.08)}
 .ttr-q{border-bottom:1px solid var(--line);padding:20px 0}
@@ -347,7 +408,7 @@ const STYLE_COMMON = `<style id="ttr-page">
 .tp img.tp-hero-img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
 @media(max-width:1024px){.tp-rel{gap:18px}.tp .tp-h2{font-size:28px}}
 @media(max-width:767px){.tp{font-size:16px}.tp-in{width:auto;margin:0 20px}.tp .tp-h2{font-size:25px}.tp-lead{font-size:18px}
-.tp-rel,.tp-parts{grid-template-columns:1fr}.tp-actions .tp-btn{flex:1 1 100%}.ttr-q summary{font-size:17px}}
+.tp-rel,.tp-parts{grid-template-columns:1fr}.tp-answer{padding:20px}.tp-trust{flex-direction:column}.tp-about{flex-direction:column;padding:22px}.tp-actions .tp-btn{flex:1 1 100%}.ttr-q summary{font-size:17px}}
 </style>`;
 
 const STYLE_A = `<style id="ttr-page-a">
@@ -364,7 +425,7 @@ const STYLE_A = `<style id="ttr-page-a">
 .tp-a-bybar{background:#fff;border-bottom:1px solid var(--line)}
 .tp-a-bybar .tp-in{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0}
 .tp .tp-a-call{color:var(--ink);text-decoration:none;font-size:16px}.tp-a-call strong{color:var(--orange-d)}
-.tp-a-intro{padding:72px 0}.tp-a-intro .tp-text{max-width:860px}
+.tp-a-intro{padding:64px 0}.tp-a-about{padding:0 0 88px}.tp-a-about .tp-about{margin:0 auto}
 .tp-split{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
 .tp-flip .tp-media{order:-1}
 .tp-long{align-items:start}.tp-long .tp-media{position:sticky;top:120px}
@@ -399,7 +460,8 @@ const STYLE_B = `<style id="ttr-page-b">
 .tp-b-main{padding:80px 0 40px}
 .tp-b-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:72px;align-items:start}
 .tp-b-article{max-width:780px}
-.tp-b-article>.tp-lead{margin-bottom:56px;padding-bottom:40px;border-bottom:1px solid var(--line)}
+.tp-b-trust{margin:22px 0 56px;padding-bottom:36px;border-bottom:1px solid var(--line)}
+.tp-b-article>.tp-about{margin:0 0 64px}
 .tp-b-sec{margin:0 0 64px}
 .tp-b-sec .tp-h2{display:flex;gap:16px;align-items:baseline}
 .tp-b-n{flex:none;font-size:15px;font-weight:700;color:var(--orange-d);letter-spacing:.06em}
