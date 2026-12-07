@@ -35,7 +35,7 @@ import { PhotoPicker, type Photo } from "./ttr-photos.ts";
  * The writer's words are printed unchanged and in order. The words added are the site's own: the button label,
  * phone, address, hours, the dentist's name and title (About Us), and service page titles.
  */
-export const DIRECTION: "a" | "b" = "a";
+export const DIRECTION: "a" | "b" = "b";
 
 const PHONE = "(703) 442-0442";
 const TEL = "tel:+17034420442";
