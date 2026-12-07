@@ -331,6 +331,23 @@ function newPageBody(content: Fields[]): Fields[] | null {
   return rest.every(isPlainNode) ? rest : null;
 }
 
+/** True for a new page TTR OS wrote (hero, then its body container or loose text), not an existing page with added sections. */
+export function isTtrNewPage(content: unknown): boolean {
+  return Array.isArray(content) && content.length > 0 && newPageBody(content as Fields[]) !== null;
+}
+
+/**
+ * Marks a page laid out by this template, for the TTR OS design check (TTR-3659). Same value as the live branch's
+ * guard in optimize.ts, which keys on the body container this template replaces.
+ */
+export const TTR_DESIGN = "ideal-v1";
+
+/** Puts data-ttr-design on <body> once. */
+export function withDesignMark(html: string): string {
+  if (/<body\b[^>]*\bdata-ttr-design=/.test(html)) return html;
+  return html.replace(/<body\b/, `<body data-ttr-design="${TTR_DESIGN}"`);
+}
+
 /** True for content TTR OS wrote: a new page, or an existing page with sections the page fixer added. */
 export function isTtrBody(content: unknown): content is Fields[] {
   if (!Array.isArray(content) || !content.length) return false;

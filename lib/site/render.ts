@@ -3,7 +3,7 @@ import { searchCard, searchPagination } from "../render/blocksy.ts";
 import { escapeHtml } from "../render/html.ts";
 import { renderSeo, type Seo } from "../render/seo.ts";
 import { renderTpl, type Fields, type RenderContext } from "../render/template.ts";
-import { designTtrContent } from "./ttr-design.ts";
+import { designTtrContent, isTtrNewPage, withDesignMark } from "./ttr-design.ts";
 
 /**
  * Turns CMS documents into the full HTML document for a URL. Used by the
@@ -131,7 +131,10 @@ export function renderDocument(resolved: Resolved, data: SiteData, path: string,
   values.content = renderTpl(frameTpl, content && content !== doc.content ? { ...doc, content } : doc, ctx);
 
   const shell = shells[shellKey || ""] || shells[Object.keys(shells)[0]] || "";
-  return applyRecaptcha(renderTpl(shell, {}, ctx), opts.recaptchaSiteKey);
+  const html = applyRecaptcha(renderTpl(shell, {}, ctx), opts.recaptchaSiteKey);
+  // A new TTR OS page this template laid out carries data-ttr-design on <body> (TTR-3659); no other page does.
+  const designed = !!content && content !== doc.content && isTtrNewPage(doc.content);
+  return designed ? withDesignMark(html) : html;
 }
 
 /** Number of result pages; a page past the end is a 404, as on WordPress. */
