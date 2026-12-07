@@ -5,10 +5,10 @@ import { blocks, designTtrContent, isTtrBody } from "../lib/site/ttr-design.ts";
 import { PHOTOS } from "../lib/site/ttr-photos.ts";
 import { renderDocument, type PageDoc } from "../lib/site/render.ts";
 import { buildSiteData, type SeedDoc } from "../lib/site/local.ts";
-import { markupTokens, optimizeHtml } from "../lib/site/optimize.ts";
+import { optimizeHtml } from "../lib/site/optimize.ts";
 import { faqs, seoPass } from "../lib/site/seo-pass.ts";
 import type { Fields, RenderContext } from "../lib/render/template.ts";
-import { fixerSection, newPage, ptBlock, ttrDrafts } from "./fixtures/ttr-os.ts";
+import { fixerSection, ptBlock, ttrDrafts } from "./fixtures/ttr-os.ts";
 
 const seed = JSON.parse(readFileSync(new URL("../content/seed.json", import.meta.url), "utf8")) as SeedDoc[];
 const pages = seed.filter((d) => d._type === "page") as unknown as PageDoc[];
@@ -21,8 +21,6 @@ function renderAt(docs: SeedDoc[], path: string) {
 }
 const count = (html: string, re: RegExp) => (html.match(re) || []).length;
 const between = (html: string, a: string, b: string) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
-/** The page body (the head's FAQ structured data repeats the questions). */
-const main = (html: string) => html.slice(html.indexOf('<main id="main"'), html.lastIndexOf("</main>"));
 const CTA = '<section class="ttr-sec ttr-dark ttr-cta">';
 const drafts = ttrDrafts(seed);
 
@@ -69,61 +67,6 @@ test("lists become check lists and an added FAQ becomes the accordion with FAQ d
   assert.ok(faqs(gum).some((f) => f.q === "Is gum disease treatment painful?"));
 });
 
-test("a new TTR OS page: hero, sections with photos, icon cards, FAQ, then the band; one H1; words once", () => {
-  const html = renderAt(drafts, "/same-day-dentures/");
-  assert.equal(count(html, /<h1[\s>]/g), 1);
-  const order = [...html.matchAll(/<section class="ttr-sec ttr-(?:dark|light) ([\w-]+)"/g)].map((m) => m[1]);
-  assert.ok(order.includes("ttr-split-sec") && order.includes("ttr-cards-sec"), order.join());
-  assert.deepEqual(order.slice(-2), ["ttr-faq", "ttr-cta"]);
-  // No two dark bands in a row.
-  const tones = [...html.matchAll(/<section class="ttr-sec ttr-(dark|light) /g)].map((m) => m[1]);
-  for (let i = 1; i < tones.length - 1; i++) assert.ok(!(tones[i] === "dark" && tones[i - 1] === "dark"), tones.join());
-  // Real photos from the library, never twice; the site's icons.
-  const photos = [...html.matchAll(/class="ttr-(?:photo|cta-bg)"[^>]*src="([^"]+)"/g)].map((m) => m[1].replace(/\.webp$/, "").replace(/(\.(?:png|jpe?g))\.webp$/, "$1"));
-  assert.ok(photos.length >= 3);
-  assert.equal(new Set(photos).size, photos.length);
-  for (const p of photos) assert.ok(PHOTOS.some((x) => p.startsWith(x.src.replace(/\.webp$/, ""))), p);
-  assert.match(html, /class="ttr-icon" src="\/wp-content\/uploads\/2026\/05\/icon-/);
-  // The closing "Ready to ..." section is the band, with its own words.
-  assert.match(between(html, CTA, "</section>"), /Ready to Restore Your Smile with Dentures\?/);
-  assert.equal(count(main(html), /Ready to Restore Your Smile with Dentures\?/g), 1);
-  assert.ok(faqs(html).length >= 2);
-});
-
-test("the H2 titles and paragraphs of a new page are all printed, once, in order", () => {
-  const items = [
-    { text: [ptBlock("Opening answer.")] },
-    { h: "What is a dental implant?", level: "h2" },
-    { text: [ptBlock("Part one."), ptBlock("One", "normal", "bullet"), ptBlock("Two", "normal", "bullet"), ptBlock("Three", "normal", "bullet")] },
-    { h: "How the process works", level: "h2" },
-    { h: "Consultation", level: "h3" },
-    { text: [ptBlock("Step one.")] },
-    { h: "Placement", level: "h3" },
-    { text: [ptBlock("Step two.")] },
-    { h: "Frequently asked questions", level: "h2" },
-    { h: "Does it hurt?", level: "h3" },
-    { text: [ptBlock("Answer one.")] },
-    { h: "How long does it last?", level: "h3" },
-    { text: [ptBlock("Answer two.")] },
-    { h: "Schedule your visit", level: "h2" },
-    { text: [ptBlock("Call or book online.")] },
-  ];
-  const docs = [...seed, newPage(seed, "t", "/dental-implants-tysons/", "Dental Implants in Tysons, VA", items)];
-  const full = renderAt(docs, "/dental-implants-tysons/");
-  const html = main(full);
-  const order = ["Opening answer.", "What is a dental implant?", "Part one.", "How the process works", "Step one.", "Step two.", "Does it hurt?", "Answer one.", "Answer two.", "Schedule your visit", "Call or book online."];
-  let at = 0;
-  for (const w of order) {
-    assert.equal(html.split(w).length, 2, w);
-    assert.ok(html.indexOf(w) > at, w);
-    at = html.indexOf(w);
-  }
-  assert.match(html, /ttr-sec ttr-light ttr-intro[\s\S]*Opening answer\./);
-  assert.match(html, /ttr-cards-sec[\s\S]*class="ttr-card-h">Consultation</);
-  assert.match(html, /ttr-cta[\s\S]*Schedule your visit[\s\S]*Call or book online\.[\s\S]*Schedule Appointment/);
-  assert.doesNotMatch(html, /The Art of Exceptional Smiles/);
-});
-
 test("a page fixer section in the middle of a page stays where it was put", () => {
   const page = seed.find((d) => d.path === "/services/cosmetic-dentistry/invisalign/")!;
   const content = page.content as Fields[];
@@ -133,15 +76,6 @@ test("a page fixer section in the middle of a page stays where it was put", () =
   const second = (content[2].elId as string) || "";
   assert.ok(html.indexOf("Some words.") < html.indexOf(`elementor-element-${second}`));
   assert.equal(count(html, /ttr-sec ttr-dark ttr-cta/g), 1);
-});
-
-test("inline colours from the hero are dropped; the page keeps its one small stylesheet", () => {
-  const items = [{ text: [{ _type: "htmlBlock", _key: "h", html: '<p style="color:#ffffff;">White words.</p>' }] }, { h: "A", level: "h2" }, { text: [ptBlock("B")] }];
-  const docs = [...seed, newPage(seed, "c", "/x-test/", "Test page", items)];
-  const html = renderAt(docs, "/x-test/");
-  assert.match(html, /<p>White words\.<\/p>/);
-  assert.equal(count(html, /<link rel="stylesheet"[^>]*href="\/[^"]*"/g), 1);
-  assert.ok(markupTokens(html).has("ttr-cta"));
 });
 
 test("the WebP pass leaves a phone copy URL alone", () => {

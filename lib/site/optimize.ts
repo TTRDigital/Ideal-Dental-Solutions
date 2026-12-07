@@ -349,6 +349,23 @@ function designMark(html: string) {
   return html.replace(/<body(\s[^>]*)?>/i, (tag) => `${tag.slice(0, -1)} data-ttr-design="${DESIGN}">`);
 }
 
+/**
+ * TTR OS content pages (TTR-3659): the hero photo is the largest thing on the first screen. It is preloaded from the
+ * head (the 768px copy on phones), so the browser fetches it with the stylesheet instead of after it.
+ */
+function ttrHeroPreload(html: string) {
+  const tag = /<img class="tp-hero-img"[^>]*>/.exec(html)?.[0];
+  if (!tag || html.includes('id="ttr-hero-preload"')) return html;
+  const set = /\ssrcset="([^"]*)"/.exec(tag)?.[1];
+  const src = /\ssrc="([^"]*)"/.exec(tag)?.[1];
+  if (!src) return html;
+  const sizes = /\ssizes="([^"]*)"/.exec(tag)?.[1] || "100vw";
+  const link = set
+    ? `<link id="ttr-hero-preload" rel="preload" as="image" imagesrcset="${set}" imagesizes="${sizes}" fetchpriority="high">`
+    : `<link id="ttr-hero-preload" rel="preload" as="image" href="${src}" fetchpriority="high">`;
+  return html.replace(/<link rel="stylesheet"|<\/head>/, (m) => `${link}\n${m}`);
+}
+
 export function optimizeHtml(html: string) {
-  return guard(afterPaint(jqueryToFooter(inlineImages(heroPhone(imagesPass(fonts(stylesheets(html))))))));
+  return ttrHeroPreload(guard(afterPaint(jqueryToFooter(inlineImages(heroPhone(imagesPass(fonts(stylesheets(html)))))))));
 }

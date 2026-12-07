@@ -2,6 +2,10 @@ import { escapeAttr } from "../render/html.ts";
 import { renderTpl, type Fields, type RenderContext } from "../render/template.ts";
 import tonesJson from "../generated/section-tones.json" with { type: "json" };
 import { PhotoPicker, type Photo } from "./ttr-photos.ts";
+import { contentPage } from "./ttr-page.ts";
+
+/** New pages use the content page template (TTR-3659); false falls back to the TTR-3311 layout below. */
+const TEMPLATE = true;
 
 /**
  * Design for everything TTR OS writes (TTR-3311, Kia Dec 1: "it can't just be plain text").
@@ -38,8 +42,8 @@ import { PhotoPicker, type Photo } from "./ttr-photos.ts";
 
 const tones = tonesJson as Record<string, "dark" | "light">;
 
-type Tone = "dark" | "light";
-type Block = { tag: string; html: string; inner: string };
+export type Tone = "dark" | "light";
+export type Block = { tag: string; html: string; inner: string };
 
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const UNWRAP = new Set(["div", "section", "article", "main", "header", "footer"]);
@@ -97,7 +101,7 @@ export function blocks(html: string): Block[] | null {
   return out;
 }
 
-const plainText = (html: string) =>
+export const plainText = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
@@ -106,15 +110,15 @@ const plainText = (html: string) =>
     .trim();
 
 /** The writer's markup without inline styles (the hero's white text colour comes along in some drafts). */
-const clean = (html: string) => html.replace(/\s(?:style|class)="[^"]*"/g, "");
+export const clean = (html: string) => html.replace(/\s(?:style|class)="[^"]*"/g, "");
 
-const isHeading = (b: Block, levels: string) => new RegExp(`^h[${levels}]$`).test(b.tag);
+export const isHeading = (b: Block, levels: string) => new RegExp(`^h[${levels}]$`).test(b.tag);
 
-type Part = { title: string; body: Block[] };
-type Section = { title?: string; body: Block[] };
+export type Part = { title: string; body: Block[] };
+export type Section = { title?: string; body: Block[] };
 
 /** H2 sections (an H1 in the body counts as one); anything before the first is the lead. */
-function sections(list: Block[]): Section[] {
+export function sections(list: Block[]): Section[] {
   const out: Section[] = [{ body: [] }];
   for (const b of list) {
     if (isHeading(b, "12")) out.push({ title: b.inner.trim(), body: [] });
@@ -124,7 +128,7 @@ function sections(list: Block[]): Section[] {
 }
 
 /** H3 to H6 parts of a section: the lead before the first one, then each part. */
-function parts(body: Block[]): { lead: Block[]; parts: Part[] } {
+export function parts(body: Block[]): { lead: Block[]; parts: Part[] } {
   const lead: Block[] = [];
   const list: Part[] = [];
   for (const b of body) {
@@ -135,16 +139,16 @@ function parts(body: Block[]): { lead: Block[]; parts: Part[] } {
   return { lead, parts: list };
 }
 
-const FAQ_TITLE = /\b(faqs?|frequently asked|questions)\b/i;
-const CTA_TITLE = /\b(book|schedule|appointment|call us|contact us|request|get started|visit us|next step|next steps|ready to)\b/i;
-const isQuestion = (html: string) => plainText(html).endsWith("?");
+export const FAQ_TITLE = /\b(faqs?|frequently asked|questions)\b/i;
+export const CTA_TITLE = /\b(book|schedule|appointment|call us|contact us|request|get started|visit us|next step|next steps|ready to)\b/i;
+export const isQuestion = (html: string) => plainText(html).endsWith("?");
 
 /** A paragraph that is only a question in bold ("<p><strong>How long ...?</strong></p>"). */
 const boldQuestion = (b: Block) =>
   b.tag === "p" && /^\s*<(strong|b)>[\s\S]*<\/\1>\s*$/.test(b.inner) && isQuestion(b.inner) && plainText(b.inner).length <= 200;
 
 /** Question and answer pairs, from H3 questions or bold question paragraphs. */
-function faqItems(body: Block[]): { lead: Block[]; items: Part[] } | null {
+export function faqItems(body: Block[]): { lead: Block[]; items: Part[] } | null {
   const p = parts(body);
   if (p.parts.length >= 2 && p.parts.every((x) => isQuestion(x.title))) return { lead: p.lead, items: p.parts };
   const items: Part[] = [];
@@ -157,7 +161,7 @@ function faqItems(body: Block[]): { lead: Block[]; items: Part[] } | null {
   return items.length >= 2 ? { lead: intro, items } : null;
 }
 
-const isFaq = (s: Section) => {
+export const isFaq = (s: Section) => {
   const title = plainText(s.title || "");
   const p = parts(s.body).parts;
   const questions = p.length >= 2 && p.every((x) => isQuestion(x.title));
@@ -166,15 +170,15 @@ const isFaq = (s: Section) => {
 
 /* ---------------- components ---------------- */
 
-const join = (list: Block[]) => clean(list.map((b) => b.html).join(""));
-const h2 = (html: string, cls = "") => `<h2 class="ttr-h${cls ? ` ${cls}` : ""}">${clean(html)}</h2>`;
-const textCol = (html: string, cls = "") => (html.trim() ? `<div class="ttr-text${cls ? ` ${cls}` : ""}">${html}</div>` : "");
+export const join = (list: Block[]) => clean(list.map((b) => b.html).join(""));
+export const h2 = (html: string, cls = "") => `<h2 class="ttr-h${cls ? ` ${cls}` : ""}">${clean(html)}</h2>`;
+export const textCol = (html: string, cls = "") => (html.trim() ? `<div class="ttr-text${cls ? ` ${cls}` : ""}">${html}</div>` : "");
 
-function band(tone: Tone, cls: string, inner: string) {
+export function band(tone: Tone, cls: string, inner: string) {
   return `<section class="ttr-sec ttr-${tone} ${cls}"><div class="ttr-in">${inner}</div></section>`;
 }
 
-function photoTag(p: Photo, cls: string, sizes: string) {
+export function photoTag(p: Photo, cls: string, sizes: string) {
   return `<img class="${cls}" src="${escapeAttr(p.src)}" width="${p.width}" height="${p.height}" alt="${escapeAttr(p.alt)}" loading="lazy" decoding="async" sizes="${sizes}">`;
 }
 
@@ -205,9 +209,9 @@ function cards(tone: Tone, title: string | undefined, lead: Block[], list: Part[
   return band(tone, "ttr-cards-sec", `<div class="ttr-cards-wrap">${side ? `<div class="ttr-cards-side">${side}</div>` : ""}<div class="ttr-cards">${items}</div></div>`);
 }
 
-const MINUS =
+export const MINUS =
   '<svg aria-hidden="true" class="ttr-q-minus" viewBox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><path d="M416 208H32c-17.67 0-32 14.33-32 32v32c0 17.67 14.33 32 32 32h384c17.67 0 32-14.33 32-32v-32c0-17.67-14.33-32-32-32z"></path></svg>';
-const PLUS =
+export const PLUS =
   '<svg aria-hidden="true" class="ttr-q-plus" viewBox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><path d="M416 208H272V64c0-17.67-14.33-32-32-32h-32c-17.67 0-32 14.33-32 32v144H32c-17.67 0-32 14.33-32 32v32c0 17.67 14.33 32 32 32h144v144c0 17.67 14.33 32 32 32h32c17.67 0 32-14.33 32-32V304h144c17.67 0 32-14.33 32-32v-32c0-17.67-14.33-32-32-32z"></path></svg>';
 
 /** The site's FAQ section: centred upper-case heading, intro and the accordion (first answer open). */
@@ -221,7 +225,7 @@ function faq(title: string | undefined, lead: Block[], items: Part[]) {
   return band("light", "ttr-faq", `${title ? h2(title) : ""}${textCol(join(lead), "ttr-faq-intro")}<div class="ttr-faq-list">${list}</div>`);
 }
 
-const PHONE = "(703) 442-0442";
+export const PHONE = "(703) 442-0442";
 const BUTTONS = `<p class="ttr-actions"><a class="ttr-btn" href="/appointment/">Schedule Appointment</a><a class="ttr-btn" href="tel:+17034420442">${PHONE}</a></p>`;
 
 /** The call to action band: a real photo behind the heading, the text and the two buttons. */
@@ -236,7 +240,7 @@ const CHECK =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\")";
 
 /** The service pages' tokens (Elementor kit, post-517.css, Blocksy palette), for sections that have no page CSS. */
-const STYLE = `<style id="ttr-design">
+export const STYLE = `<style id="ttr-design">
 .ttr-sec{padding:80px 0;font-family:"Urbanist",Sans-serif;font-size:16px;font-weight:400;line-height:1.65em;color:#333}
 .ttr-light{background:#fafaf4}.ttr-dark{background:#1a1a1a;color:#fff}
 .ttr-in{width:min(1320px,90%);margin:0 auto;position:relative}
@@ -321,7 +325,7 @@ const isTextOrHeading = (k: Fields) =>
  * A new TTR OS page: page-929's hero (aa10001), then either one body container (aa20001) holding only heading and
  * text widgets (v2), or loose text nodes. Returns the article's nodes, or null. page-929 itself has nine sections.
  */
-function newPageBody(content: Fields[]): Fields[] | null {
+export function newPageBody(content: Fields[]): Fields[] | null {
   if (!isElement(content[0], "aa10001") || content.length < 2) return null;
   const rest = content.slice(1);
   if (rest.length === 1 && isElement(rest[0], "aa20001")) {
@@ -340,7 +344,7 @@ export function isTtrNewPage(content: unknown): boolean {
  * Marks a page laid out by this template, for the TTR OS design check (TTR-3659). Same value as the live branch's
  * guard in optimize.ts, which keys on the body container this template replaces.
  */
-export const TTR_DESIGN = "ideal-v1";
+export const TTR_DESIGN = "ideal-v2";
 
 /** Puts data-ttr-design on <body> once. */
 export function withDesignMark(html: string): string {
@@ -357,7 +361,7 @@ export function isTtrBody(content: unknown): content is Fields[] {
 
 /* ---------------- layout ---------------- */
 
-export type PageInfo = { title?: string; path?: string };
+export type PageInfo = { title?: string; path?: string; h1?: string };
 
 type Laid = { html: string; last: Tone; closing: { title: string; body: Block[] } | null; faq: string };
 
@@ -365,7 +369,8 @@ type Laid = { html: string; last: Tone; closing: { title: string; body: Block[] 
  * Lays out a run of the writer's sections. `start` is the tone of the section above. The FAQ and the closing call
  * to action are handed back so a new page can print them at its end, in the service pages' order.
  */
-function layRun(list: Block[], start: Tone, photos: PhotoPicker, holdFaq: boolean): Laid {
+/** The writer's H2 sections with kicker headings folded in, and the index of the closing call to action (-1: none). */
+export function outline(list: Block[]): { merged: Section[]; ctaAt: number } {
   const all = sections(list);
   // A FAQ heading followed by question headings of the same level: the questions are its items.
   // Any other heading with no words of its own (a kicker) opens the next section.
@@ -390,6 +395,11 @@ function layRun(list: Block[], start: Tone, photos: PhotoPicker, holdFaq: boolea
   }
   // The closing call to action: the last section titled "book / schedule / call ...", when it is short.
   const ctaAt = merged.findLastIndex((s) => s.title && CTA_TITLE.test(plainText(s.title)) && !FAQ_TITLE.test(plainText(s.title)) && s.body.length <= 4);
+  return { merged, ctaAt };
+}
+
+function layRun(list: Block[], start: Tone, photos: PhotoPicker, holdFaq: boolean): Laid {
+  const { merged, ctaAt } = outline(list);
   let tone: Tone = start;
   let flip = false;
   let closing: Laid["closing"] = null;
@@ -456,9 +466,11 @@ export function designTtrContent(content: Fields[] | undefined, ctx: RenderConte
   const body = newPageBody(content);
 
   if (body) {
-    // A new page: hero, intro, sections, FAQ, then the call to action band.
+    // A new page: the full content page template (lib/site/ttr-page.ts) replaces page-929's hero and body.
     const list = blocks(render(body, ctx));
     if (!list) return content;
+    const h1 = plainText(/<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(renderTpl(content[0].tpl, content[0], ctx))?.[1] || "") || String(page.title || "");
+    if (TEMPLATE) return [raw(contentPage(list, { ...page, h1 }))];
     const photos = new PhotoPicker(topic);
     const firstH2 = list.findIndex((b) => isHeading(b, "12"));
     const intro = firstH2 < 0 ? [] : list.slice(0, firstH2);

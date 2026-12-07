@@ -57,6 +57,11 @@ export class PhotoPicker {
     this.page = new Set(pageSrcs);
   }
 
+  /** Marks a photo as used (the hero's), so no section repeats it. */
+  take(src: string) {
+    this.used.add(src);
+  }
+
   /** The best photo for a section heading, or null when every photo is used. */
   pick(heading: string): Photo | null {
     const own = norm(heading);
