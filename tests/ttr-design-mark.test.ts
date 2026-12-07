@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { renderDocument, type PageDoc } from "../lib/site/render.ts";
 import { buildSiteData, type SeedDoc } from "../lib/site/local.ts";
-import { optimizeHtml } from "../lib/site/optimize.ts";
+import { DESIGN, optimizeHtml } from "../lib/site/optimize.ts";
 import { seoPass } from "../lib/site/seo-pass.ts";
 import { TTR_DESIGN, withDesignMark } from "../lib/site/ttr-design.ts";
 import { ttrDrafts } from "./fixtures/ttr-os.ts";
@@ -20,7 +20,10 @@ const render = (path: string) => {
 const bodyTag = (html: string) => /<body\b[^>]*>/.exec(html)?.[0] || "";
 const NEW_PAGES = ["/cosmetic-dentistry-cost/", "/same-day-dentures/", "/dental-implants-tysons/"];
 
-test("the value is ideal-v1", () => assert.equal(TTR_DESIGN, "ideal-v1"));
+test("the value is ideal-v1, the same as the live branch guard's", () => {
+  assert.equal(TTR_DESIGN, "ideal-v1");
+  assert.equal(TTR_DESIGN, DESIGN);
+});
 
 test("new TTR OS pages carry the mark on <body>, once", () => {
   for (const p of NEW_PAGES) {
@@ -30,9 +33,15 @@ test("new TTR OS pages carry the mark on <body>, once", () => {
   }
 });
 
+// Pages built on the TTR OS body container (page-929, /dental-fillings-in-mclean-va/) are TTR OS pages too: the live
+// branch's guard in optimize.ts marks them.
+const hasTtrContainer = (d: SeedDoc) => JSON.stringify(d.content ?? "").includes("aa20001");
+
 test("no other page carries it: every existing page, and existing pages with added TTR OS sections", () => {
+  const skipped = drafts.filter((d) => d._type === "page" && !NEW_PAGES.includes(String(d.path)) && hasTtrContainer(d)).map((d) => d.path);
+  assert.deepEqual(skipped, ["/dental-fillings-in-mclean-va/"]);
   for (const d of drafts) {
-    if (d._type !== "page" || NEW_PAGES.includes(String(d.path))) continue;
+    if (d._type !== "page" || NEW_PAGES.includes(String(d.path)) || hasTtrContainer(d)) continue;
     assert.doesNotMatch(render(String(d.path)), /data-ttr-design/, String(d.path));
   }
 });
