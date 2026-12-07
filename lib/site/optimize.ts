@@ -336,8 +336,17 @@ const TTR_OS_HEADINGS =
 
 function guard(html: string) {
   const out = html.includes('id="overflow-guard"') ? html : html.replace("</head>", `${GUARD}\n</head>`);
-  // Only pages with the TTR OS body container get the heading fix.
-  return out.includes("elementor-element-aa20001") && !out.includes('id="ttr-os-headings"') ? out.replace("</head>", `${TTR_OS_HEADINGS}\n</head>`) : out;
+  // Only pages with the TTR OS body container get the heading fix and the design mark.
+  if (!out.includes("elementor-element-aa20001")) return out;
+  const styled = out.includes('id="ttr-os-headings"') ? out : out.replace("</head>", `${TTR_OS_HEADINGS}\n</head>`);
+  return designMark(styled);
+}
+
+/** TTR OS design gate (TTR-3659): the page shows the TTR OS template, version ideal-v1. Added once to the <body> tag. */
+export const DESIGN = "ideal-v1";
+function designMark(html: string) {
+  if (html.includes("data-ttr-design=")) return html;
+  return html.replace(/<body(\s[^>]*)?>/i, (tag) => `${tag.slice(0, -1)} data-ttr-design="${DESIGN}">`);
 }
 
 export function optimizeHtml(html: string) {
