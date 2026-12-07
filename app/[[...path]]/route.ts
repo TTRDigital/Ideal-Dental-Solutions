@@ -1,10 +1,11 @@
-import { allPaths, getSite, resolve, reviewedSeoFor, REVALIDATE_SECONDS } from "@/lib/site/data";
+import { allPaths, getSite, publishedPosts, resolve, reviewedSeoFor, REVALIDATE_SECONDS } from "@/lib/site/data";
 import { reviewedSeo } from "@/lib/site/seo-lengths";
 import { resolveBlog } from "@/lib/site/blog";
 import { feedXml, sitemapIndex, sitemapXml } from "@/lib/site/sitemaps";
 import { guessRedirect } from "@/lib/site/guess";
 import { renderDocument } from "@/lib/site/render";
 import { withTracking } from "@/lib/site/tracking";
+import { isPreviewDeployment, withReviewBar } from "@/lib/site/review-bar";
 import { withFormGuard } from "@/lib/site/form-guard-html";
 import { optimizeHtml } from "@/lib/site/optimize";
 import { seoPass } from "@/lib/site/seo-pass";
@@ -49,7 +50,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
   }
 
   const path = `/${segments.map((s) => decodeURIComponent(s)).join("/")}${segments.length ? "/" : ""}`;
-  const found = resolveBlog(path) ?? (await resolve(path, site.fromCms));
+  // Blog: repo posts plus published Sanity posts (only fetched for /blog/ addresses).
+  const found = resolveBlog(path, path.startsWith("/blog/") ? await publishedPosts() : []) ?? (await resolve(path, site.fromCms));
   if (!found) return new Response("Not found", { status: 404 });
   // CMS titles and descriptions out of range get the reviewed ones until the CMS is seeded (lib/site/seo-lengths.ts).
   const resolved = found.kind === "page" ? { ...found, doc: { ...found.doc, seo: reviewedSeo(found.doc.seo, reviewedSeoFor(path)) } } : found;
@@ -60,7 +62,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
     const target = guessRedirect(path, await allPaths(site.fromCms));
     if (target) return new Response(null, { status: 301, headers: { Location: target } });
   }
-  const html = withFormGuard(withTracking(withoutArlington(seoPass(optimizeHtml(renderDocument(resolved, site.data, path, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() }))))));
+  const html = withReviewBar(withFormGuard(withTracking(withoutArlington(seoPass(optimizeHtml(renderDocument(resolved, site.data, path, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() })))))), isPreviewDeployment());
   return new Response(html, {
     status: resolved.kind === "notFound" ? 404 : 200,
     headers: {
