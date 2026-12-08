@@ -3,16 +3,41 @@
   "redirects": [
     {
       "source": "/:path((?!cms(?:/|$)|studio(?:/|$)|api/|_next/).*)",
-      "has": [{ "type": "host", "value": "ideal-dental-solutions.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "ideal-dental-solutions.vercel.app"
+        }
+      ],
       "destination": "https://idealdentalsolutions.com/:path",
       "statusCode": 301
+    },
+    {
+      "source": "/contact-us",
+      "destination": "/appointment/",
+      "permanent": true
+    },
+    {
+      "source": "/contact-us/",
+      "destination": "/appointment/",
+      "permanent": true
     }
   ],
   "headers": [
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "ideal-dental-solutions.vercel.app" }],
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+      "has": [
+        {
+          "type": "host",
+          "value": "ideal-dental-solutions.vercel.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
   ]
 }
