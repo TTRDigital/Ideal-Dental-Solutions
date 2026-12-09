@@ -41,6 +41,16 @@
       "source": "/contact-us/arlington/",
       "destination": "/locations/",
       "permanent": true
+    },
+    {
+      "source": "/contact-us/dentists-in-arlington-va",
+      "destination": "/locations/",
+      "permanent": true
+    },
+    {
+      "source": "/contact-us/dentists-in-arlington-va/",
+      "destination": "/locations/",
+      "permanent": true
     }
   ],
   "headers": [
