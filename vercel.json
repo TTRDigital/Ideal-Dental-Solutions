@@ -31,6 +31,16 @@
       "source": "/locations/arlington-virginia/",
       "destination": "/locations/",
       "permanent": true
+    },
+    {
+      "source": "/contact-us/arlington",
+      "destination": "/locations/",
+      "permanent": true
+    },
+    {
+      "source": "/contact-us/arlington/",
+      "destination": "/locations/",
+      "permanent": true
     }
   ],
   "headers": [
