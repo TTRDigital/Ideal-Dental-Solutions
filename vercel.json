@@ -21,6 +21,16 @@
       "source": "/contact-us/",
       "destination": "/appointment/",
       "permanent": true
+    },
+    {
+      "source": "/locations/arlington-virginia",
+      "destination": "/locations/",
+      "permanent": true
+    },
+    {
+      "source": "/locations/arlington-virginia/",
+      "destination": "/locations/",
+      "permanent": true
     }
   ],
   "headers": [
