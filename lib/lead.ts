@@ -2,14 +2,10 @@ import "server-only";
 
 /**
  * Delivers a website form submission:
- * - GoHighLevel inbound webhook (flat JSON): the practice's webhook below, or
- *   GHL_WEBHOOK_URL to send leads somewhere else
+ * - GoHighLevel inbound webhook (flat JSON): GHL_WEBHOOK_URL. Only ever an environment variable (Vercel):
+ *   the webhook is a secret and this repository is public (tests/lead.test.ts fails on any webhook address).
  * - RESEND_API_KEY + LEAD_EMAIL_TO (+ LEAD_EMAIL_FROM): optional email notification
  */
-
-/** Ideal Dental Solutions' GoHighLevel "website form" webhook. */
-export const DEFAULT_GHL_WEBHOOK_URL =
-  "https://services.leadconnectorhq.com/hooks/QGW5f5gjWV1txaRw1JWN/webhook-trigger/36dd32f6-1f33-4109-8be7-85c5950be5f4";
 
 export type Lead = {
   form: string;
@@ -63,8 +59,15 @@ export async function deliverLead(lead: Lead) {
   const [first, ...rest] = name.trim().split(/\s+/);
   const tasks: Promise<void>[] = [];
 
-  const webhook = clean(process.env.GHL_WEBHOOK_URL) || DEFAULT_GHL_WEBHOOK_URL;
-  if (/^https?:\/\//.test(webhook)) {
+  const webhook = clean(process.env.GHL_WEBHOOK_URL);
+  if (!/^https?:\/\//.test(webhook)) {
+    // Loud on purpose (and never the value): without it no website lead reaches GoHighLevel. The visitor is asked to call
+    // (unless the email copy went out), and the lead is in this log line so it can still be entered by hand.
+    console.error(
+      `[lead] GHL_WEBHOOK_URL is ${webhook ? "not a URL" : "not set"}: this lead was NOT sent to GoHighLevel. Set it in Vercel (Project Settings > Environment Variables). Lead:`,
+      JSON.stringify(lead),
+    );
+  } else {
     tasks.push(
       post(webhook, {
         method: "POST",
