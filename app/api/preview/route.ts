@@ -1,12 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { getSite } from "@/lib/site/data";
+import { getSite, publishedPosts, resolve } from "@/lib/site/data";
 import { normalizePath } from "@/lib/site/local";
 import { renderDocument, type ArchiveDoc, type PageDoc, type Resolved } from "@/lib/site/render";
 import { optimizeHtml } from "@/lib/site/optimize";
 import { seoPass } from "@/lib/site/seo-pass";
 import { withoutArlington } from "@/lib/site/arlington";
-import { resolvePostDraft, type PostDraft } from "@/lib/site/blog";
-import { PAGE_QUERY, POST_QUERY, previewMiss } from "@/lib/site/preview-query";
+import { resolveBlog, resolvePostDraft, type PostDraft } from "@/lib/site/blog";
+import { ADDITION_QUERY, PAGE_QUERY, POST_QUERY, previewMiss } from "@/lib/site/preview-query";
+import { hasAddition, withAddition, type PageAdditionDoc } from "@/lib/content-page";
 import { apiVersion, dataset, projectId } from "@/sanity/env";
 import { recaptchaSiteKey } from "@/lib/recaptcha";
 import { withReviewBar } from "@/lib/site/review-bar";
@@ -54,21 +55,32 @@ async function draftDoc<T>(token: string, query: string, params: Record<string, 
   }
 }
 
-/** The page, archive or post draft at this path, read with one token. */
+/**
+ * The page, archive or post draft at this path, read with one token, with the page's addition draft on top
+ * (lib/content-page.ts, TTR-3983). A page built in code (the blog, the town pages) that only has an addition is
+ * shown from the site's own copy with the addition.
+ */
 async function findDraft(token: string, path: string): Promise<{ resolved: Resolved | null; status: number }> {
   const page = await draftDoc<PageDoc | ArchiveDoc>(token, PAGE_QUERY, { path });
   if (page.status !== 200) return { resolved: null, status: page.status };
+  const addition = (await draftDoc<PageAdditionDoc>(token, ADDITION_QUERY, { path })).doc;
   const doc = page.doc;
   if (doc) {
     const resolved: Resolved =
       doc._type === "archivePage"
         ? { kind: "archive", doc: doc as ArchiveDoc }
         : { kind: "page", doc: doc as PageDoc, ancestors: ((doc as PageDoc & { ancestorPaths?: string[] }).ancestorPaths as string[]) || [] };
-    return { resolved, status: 200 };
+    return { resolved: withAddition(resolved, addition), status: 200 };
   }
   const slug = /^\/blog\/([a-z0-9-]+)\/$/.exec(path)?.[1] ?? "";
   const post = await draftDoc<PostDraft>(token, POST_QUERY, { path, slug });
-  return { resolved: post.doc ? resolvePostDraft(post.doc) : null, status: post.status };
+  if (post.doc) return { resolved: resolvePostDraft(post.doc, addition), status: post.status };
+  if (hasAddition(addition)) {
+    const blog = resolveBlog(path, path.startsWith("/blog/") ? await publishedPosts() : [], addition);
+    const own = blog ?? (await resolve(path, (await getSite()).fromCms));
+    if (own && own.kind === "page") return { resolved: blog ?? withAddition(own, addition), status: 200 };
+  }
+  return { resolved: null, status: post.status };
 }
 
 /** Every configured read token, preview token first. A refused or blind token falls through to the next one. */

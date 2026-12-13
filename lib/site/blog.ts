@@ -3,6 +3,7 @@ import { escapeAttr, escapeHtml } from "../render/html.ts";
 import { renderPortableText, type PtBlock } from "../render/portableText.ts";
 import type { Seo } from "../render/seo.ts";
 import type { PageDoc, Resolved } from "./render.ts";
+import { applyAdditionToPost, hasAddition, withAddition, type PageAdditionDoc } from "../content-page.ts";
 
 /**
  * Patient Guides blog (/blog/ and /blog/<slug>/), laid out like the TTR
@@ -76,11 +77,15 @@ export function blogPaths(cms: BlogPost[] = []): { path: string; type: string; m
   ];
 }
 
-/** The blog page for a path, or null when the path is not part of the blog. `cms` are the published Sanity posts. */
-export function resolveBlog(path: string, cms: BlogPost[] = []): Resolved | null {
-  if (path === BLOG_PATH) return { kind: "page", doc: listDoc(byDate(withCms(cms))), ancestors: [] };
+/**
+ * The blog page for a path, or null when the path is not part of the blog. `cms` are the published Sanity posts.
+ * `add` is the page's addition (lib/content-page.ts, TTR-3983): a new H1, opening words or sections.
+ */
+export function resolveBlog(path: string, cms: BlogPost[] = [], add?: PageAdditionDoc | null): Resolved | null {
+  if (path === BLOG_PATH) return withAddition<Resolved>({ kind: "page", doc: listDoc(byDate(withCms(cms))), ancestors: [] }, add);
   const post = withCms(cms).find((p) => postPath(p) === path);
-  return post ? { kind: "page", doc: postDoc(post), ancestors: [BLOG_PATH] } : null;
+  if (!post) return null;
+  return { kind: "page", doc: postDoc(hasAddition(add) ? applyAdditionToPost(post, add) : post), ancestors: [BLOG_PATH] };
 }
 
 /** A Sanity "post" as TTR OS saves it (title, slug, body; the rest is optional). */
@@ -135,9 +140,9 @@ export function postFromSanity(d: PostDraft): BlogPost | null {
 }
 
 /** Preview only (app/api/preview): a Sanity post draft in the blog post layout. */
-export function resolvePostDraft(d: PostDraft): Resolved | null {
+export function resolvePostDraft(d: PostDraft, add?: PageAdditionDoc | null): Resolved | null {
   const post = postFromSanity(d);
-  return post ? { kind: "page", doc: postDoc(post), ancestors: [BLOG_PATH] } : null;
+  return post ? { kind: "page", doc: postDoc(hasAddition(add) ? applyAdditionToPost(post, add) : post), ancestors: [BLOG_PATH] } : null;
 }
 
 /* ---------------- helpers ---------------- */

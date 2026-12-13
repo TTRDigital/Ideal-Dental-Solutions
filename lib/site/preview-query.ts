@@ -1,4 +1,5 @@
 import { POST_FIELDS } from "./blog.ts";
+import { PAGE_ADDITION_FIELDS } from "../content-page.ts";
 
 /**
  * GROQ for the private draft preview (app/api/preview). Kept here so tests can check it without Next.js.
@@ -11,6 +12,8 @@ export const DRAFT_FIRST = `order((_id in path("drafts.**")) desc)`;
 export const PAGE_QUERY = `*[_type in ["page", "archivePage"] && path == $path] | ${DRAFT_FIRST}[0]`;
 // TTR OS saves blog drafts as Sanity "post" documents; they carry a slug and may also carry a path.
 export const POST_QUERY = `*[_type == "post" && (path == $path || slug.current == $slug)] | ${DRAFT_FIRST}[0]${POST_FIELDS}`;
+// A page addition (lib/content-page.ts, TTR-3983): its draft first, then the newest.
+export const ADDITION_QUERY = `*[_type == "pageAddition" && path == $path] | order((_id in path("drafts.**")) desc, _updatedAt desc)[0]${PAGE_ADDITION_FIELDS}`;
 
 /**
  * What to answer when no token found a draft. `statuses` holds Sanity's HTTP answer per token (0: network error).
