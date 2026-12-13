@@ -136,7 +136,7 @@ export function replaceAcrossSpans<S extends { _type: string; _key?: string; tex
 
 /* ---------------- text replacement (HTML) ---------------- */
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…" };
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "\u2013", mdash: "\u2014", hellip: "…" };
 
 function decodeEntity(e: string): string | null {
   if (e[1] === "#") {
