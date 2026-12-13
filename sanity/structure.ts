@@ -5,6 +5,7 @@ export const structure: StructureResolver = (S) =>
     .title("Ideal Dental Solutions")
     .items([
       S.listItem().title("Pages").schemaType("page").child(S.documentTypeList("page").title("Pages").defaultOrdering([{ field: "path", direction: "asc" }])),
+      S.documentTypeListItem("pageAddition").title("Page additions (TTR OS)"),
       S.divider(),
       S.listItem().title("Header & menu").id("siteHeader").child(S.document().schemaType("siteHeader").documentId("siteHeader")),
       S.listItem().title("Footer & shared sections").schemaType("elementorTemplate").child(S.documentTypeList("elementorTemplate").title("Footer & shared sections")),

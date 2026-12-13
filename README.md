@@ -63,6 +63,20 @@ A new page ends with the FAQ and then the band; a run of sections added to an ex
 
 Every page the site already has renders byte for byte the same (`tests/ttr-design.test.ts`). The tests and screenshots use stand-in drafts in the exact stored shapes (`tests/fixtures/ttr-os.ts`), with words from the site's own pages. Before, after and a site service page side by side: `docs/ttr-3311/`.
 
+### TTR-3983 (Dec 2026): page additions (TTR OS fixes for pages built in code)
+
+16 pages have their H1 or opening words in code, not in the CMS: the blog list and its nine posts (`content/blog/posts.ts`, `lib/site/blog.ts`), Areas We Serve and the five town pages (`content/seed.json`, served while the CMS has no copy). TTR OS fixes them by saving a **Page addition** (`sanity/schemaTypes/pageAddition.ts`, in /cms under "Page additions (TTR OS)") for the page's address, as on the Alpha site:
+
+| Field | What the page shows |
+| --- | --- |
+| `h1` | the new H1 text (on a post: its title) |
+| `intro` | new opening words in place of the page's own (the paragraph style is kept) |
+| `firstSentence` `{from, to}` | the exact visible text `from` becomes `to` in the opening words, also across bold and link tags; not found: nothing changes |
+| `leadSentence` | a sentence in front of the opening words, after any breadcrumb, italic byline or leading H2 |
+| `sections` | H2 sections (text, bullets, cards) before the page's closing FAQ or call to action, in the TTR-3311 design; on a post, in the article and its contents list |
+
+`lib/content-page.ts` applies it (`withAddition` in the page route, `resolveBlog` for posts), and it works the same on every CMS page. Only a **published** addition is read (`*[_type == "pageAddition" && path == $path]`, cached and refreshed on publish like the rest); a signed TTR OS preview (`/api/preview`) shows the draft, also on the built-in pages. Until one is published, no page changes (`tests/content-page.test.ts`). The site reads project `ncba5cqx` from `sanity/env.ts`, never from a shared environment variable, so it always reads this dataset.
+
 ## Speed (lib/site/optimize.ts)
 
 Every page is rendered as WordPress printed it, then sped up on the way out (the CMS content and `npm run verify` are not affected):

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { redirects } from "@/redirects";
 import { apiVersion, dataset, projectId } from "@/sanity/env";
 import { blogPaths, POST_FIELDS, postFromSanity, type BlogPost, type PostDraft } from "./blog";
+import { PAGE_ADDITION_QUERY, type PageAdditionDoc } from "../content-page.ts";
 import { buildSiteData, normalizePath, resolvePath, resolveSearch, resolveSearchFrom, type SeedDoc } from "./local";
 import type { ArchiveDoc, PageDoc, Resolved, SearchPageDoc, SiteData } from "./render";
 import type { Seo } from "../render/seo";
@@ -112,6 +113,16 @@ export async function resolve(rawPath: string, fromCms: boolean): Promise<Resolv
   if (doc?._type === "page") return { kind: "page", doc: doc as PageDoc, ancestors: (doc.ancestorPaths as string[]) || [] };
   const nf = await sanity<SeedDoc>(`*[_id == "notFound"][0]`);
   return nf ? { kind: "notFound", doc: nf as never } : null;
+}
+
+/**
+ * The published addition to the page at `path` (TTR OS approved page changes, TTR-3983; lib/content-page.ts), or
+ * null. Read like every other CMS query: published only, cached, refreshed by the publish webhook. A draft shows
+ * only in a signed preview (app/api/preview).
+ */
+export async function pageAddition(path: string): Promise<PageAdditionDoc | null> {
+  if (process.env.SITE_CONTENT === "local") return null;
+  return sanity<PageAdditionDoc>(PAGE_ADDITION_QUERY, { path: normalizePath(path) });
 }
 
 /**
