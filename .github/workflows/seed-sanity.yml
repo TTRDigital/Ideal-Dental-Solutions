@@ -1,0 +1,53 @@
+# Loads the site's built-in content (content/seed.json) into Sanity, so /cms has every page. Run it from the
+# browser: Actions > "Load content into Sanity" > Run workflow. Nothing to install or run on a computer.
+#
+# Only creates documents Sanity does not have yet (each has its _id and _type in content/seed.json). It never
+# overwrites a document that exists, and skips one with an unpublished draft in /cms (scripts/seed.ts). Start
+# with dry-run: it lists what would be created and writes nothing.
+#
+# Needs the repository secret SANITY_WRITE_TOKEN (Settings > Secrets and variables > Actions): an Editor token
+# from sanity.io/manage > project ncba5cqx > API > Tokens. Not needed for dry-run. Delete or rotate the token
+# once the content is loaded. After a real run, record what was created in content/seed-base.json (the run's
+# summary gives the command).
+name: Load content into Sanity
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "add-missing: create only what is not in Sanity yet, never overwrite. dry-run: list what add-missing would create, write nothing."
+        type: choice
+        options: [dry-run, add-missing]
+        default: dry-run
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seed-sanity
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Load content
+        env:
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = "add-missing" ] && [ -z "$SANITY_WRITE_TOKEN" ]; then
+            echo "::error::Add the SANITY_WRITE_TOKEN secret first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          case "$MODE" in
+            add-missing) node --experimental-strip-types --no-warnings scripts/seed.ts ;;
+            *) node --experimental-strip-types --no-warnings scripts/seed.ts --dry-run ;;
+          esac
