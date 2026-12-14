@@ -4,12 +4,15 @@
  *   SANITY_WRITE_TOKEN=... npm run seed              # add-missing: only creates documents Sanity does not have
  *   SANITY_WRITE_TOKEN=... npm run seed -- --force   # overwrites the CMS with the built-in content
  *   SANITY_WRITE_TOKEN=... npm run seed -- --only=page-868,page-location-vienna  # writes just these documents (replacing them)
- *   npm run seed -- --dry-run                        # lists what add-missing would create, writes nothing
+ *   SANITY_WRITE_TOKEN=... npm run seed -- --drafts-only  # creates drafts.<id> only, never publishes (TTR-4330)
+ *   npm run seed -- --dry-run                        # lists the exact ids add-missing and drafts-only would create, writes nothing
  *
  * add-missing (the default, and the GitHub workflow .github/workflows/seed-sanity.yml) first asks Sanity which
  * documents exist, then creates only the missing ones (createIfNotExists, so even a race never overwrites). A
  * document with an unpublished draft in /cms is skipped: publishing it would go live over an editor's work.
- * Every document is checked for an _id and a _type first. content/seed-base.json (fingerprints of the last seeded
+ * drafts-only (the only mode TTR OS starts) creates `drafts.<id>` where neither the published document nor its
+ * draft exists, and never publishes (scripts/lib/seed-plan.ts checks every mutation). Every document is checked for
+ * an _id and a _type first. content/seed-base.json (fingerprints of the last seeded
  * content) gets the created documents' fingerprints with `npm run seed-base -- --add=<ids>`.
  *
  * Images stay where they are (public/wp-content/uploads, same URLs as the
@@ -20,10 +23,16 @@ import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 import { dataset, projectId } from "../sanity/env.ts";
+import { assertDraftsOnly, planSeed, type SeedDoc } from "./lib/seed-plan.ts";
 const token = process.env.SANITY_WRITE_TOKEN?.trim() || undefined;
 const force = process.argv.includes("--force");
 const dryRun = process.argv.includes("--dry-run");
+const draftsOnly = process.argv.includes("--drafts-only");
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",").filter(Boolean);
+if (draftsOnly && (force || only)) {
+  console.error("--drafts-only cannot be combined with --force or --only: it only ever creates missing drafts.");
+  process.exit(1);
+}
 
 if (!token && !dryRun) {
   console.error("Set SANITY_WRITE_TOKEN (an Editor token from sanity.io/manage > API > Tokens).");
@@ -49,6 +58,7 @@ const summary = (line: string) => {
 };
 
 const addMissing = !force && !only;
+let mutations: Record<string, unknown>[] = docs.map((doc) => (force || only ? { createOrReplace: doc } : { createIfNotExists: doc }));
 if (addMissing) {
   // Which documents and drafts Sanity has. With the token: published and drafts (raw). Without (dry run): published only.
   const ids = docs.map((d) => d._id);
@@ -61,18 +71,27 @@ if (addMissing) {
     console.error(`Sanity answered ${res.status} to the existing-documents check: ${(await res.text()).slice(0, 300)}`);
     process.exit(1);
   }
-  const have = new Set(((await res.json()) as { result: string[] }).result);
-  const drafted = docs.filter((d) => !have.has(d._id) && have.has(`drafts.${d._id}`));
-  const missing = docs.filter((d) => !have.has(d._id) && !have.has(`drafts.${d._id}`));
-  summary(`### Load content into Sanity (${projectId}/${dataset}, add-missing${dryRun ? ", dry run" : ""})`);
-  summary(`- In content/seed.json: ${docs.length} documents (${base.length} in content/seed-base.json). Already in Sanity: ${docs.length - missing.length - drafted.length}.`);
+  const have = ((await res.json()) as { result: string[] }).result;
+  const plan = planSeed(docs as SeedDoc[], have, draftsOnly ? "drafts-only" : "add-missing");
+  const label = (d: SeedDoc) => `${d._id} (${d._type}${typeof d.path === "string" ? ` ${d.path}` : ""})`;
+  summary(`### Load content into Sanity (${projectId}/${dataset}, ${dryRun ? "dry run" : plan.mode})`);
+  summary(`- In content/seed.json: ${docs.length} documents (${base.length} in content/seed-base.json). Already in Sanity: ${plan.skipped.length}.`);
   if (!token) summary("- Dry run without a token: drafts in /cms are not visible to this check.");
-  for (const d of drafted) summary(`- Skipped (unpublished draft in /cms): ${d._id}`);
-  summary(`- ${dryRun ? "Would create" : "Creating"} ${missing.length}: ${missing.map((d) => `${d._id} (${d._type}${"path" in d ? ` ${String(d.path)}` : ""})`).join(", ") || "nothing"}`);
-  const notInBase = missing.filter((d) => !base.includes(d._id)).map((d) => d._id);
-  if (!dryRun && notInBase.length) summary(`- Afterwards, record them: npm run seed-base -- --add=${notInBase.join(",")} and commit content/seed-base.json.`);
-  docs = missing;
+  for (const s of plan.skipped.filter((x) => x.reason === "draft")) summary(`- Skipped (unpublished draft in /cms): ${s.id}`);
+  if (dryRun) {
+    // The exact ids each write mode would create.
+    const other = planSeed(docs as SeedDoc[], have, draftsOnly ? "add-missing" : "drafts-only");
+    const [adds, drafts] = draftsOnly ? [other, plan] : [plan, other];
+    summary(`- drafts-only would create ${drafts.create.length} draft(s), publishing nothing: ${drafts.create.map(label).join(", ") || "nothing"}`);
+    summary(`- add-missing would create ${adds.create.length} published document(s): ${adds.create.map(label).join(", ") || "nothing"}`);
+  } else summary(`- Creating ${plan.create.length}${draftsOnly ? " draft(s), publishing nothing" : ""}: ${plan.create.map(label).join(", ") || "nothing"}`);
+  const notInBase = plan.create.filter((d) => !base.includes(d._id)).map((d) => d._id);
+  if (!dryRun && !draftsOnly && notInBase.length) summary(`- Afterwards, record them: npm run seed-base -- --add=${notInBase.join(",")} and commit content/seed-base.json.`);
+  docs = plan.create;
+  mutations = plan.mutations;
 }
+// A drafts-only run sends nothing but draft creates (checked again right before sending).
+if (draftsOnly) assertDraftsOnly(mutations);
 
 const url = `https://api.sanity.io/v2024-01-01/projects/${projectId}/datasets/${dataset}/mutate${dryRun ? "?dryRun=true" : ""}`;
 
@@ -80,8 +99,7 @@ const url = `https://api.sanity.io/v2024-01-01/projects/${projectId}/datasets/${
 const batches: unknown[][] = [];
 let current: unknown[] = [];
 let size = 0;
-for (const doc of docs) {
-  const m = force || only ? { createOrReplace: doc } : { createIfNotExists: doc };
+for (const m of mutations) {
   const s = JSON.stringify(m).length;
   if (current.length && size + s > Number(process.env.SEED_BATCH_BYTES || 2_000_000)) {
     batches.push(current);
@@ -109,6 +127,6 @@ for (const mutations of batches) {
     process.exit(1);
   }
   n += mutations.length;
-  console.log(`${dryRun ? "checked" : force || only ? "wrote" : "added (if missing)"} ${n}/${docs.length}`);
+  console.log(`${dryRun ? "checked" : force || only ? "wrote" : draftsOnly ? "drafts added (if missing)" : "added (if missing)"} ${n}/${docs.length}`);
 }
 console.log(`Done: ${docs.length} documents ${dryRun ? (token ? "validated by Sanity (dry run)" : "listed (dry run)") : "sent"} to ${projectId}/${dataset}.`);
