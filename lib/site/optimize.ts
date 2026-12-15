@@ -334,8 +334,21 @@ const TTR_OS_HEADINGS =
   ".elementor-element-aa20001 .elementor-element.elementor-element-aa10002 h3.elementor-heading-title{font-size:22px;line-height:1.4em}" +
   "@media (max-width:767px){.elementor-element-aa20001 .elementor-element.elementor-element-aa10002 .elementor-heading-title{font-size:24px}.elementor-element-aa20001 .elementor-element.elementor-element-aa10002 h3.elementor-heading-title{font-size:20px}}</style>";
 
+/**
+ * The home page's "Technology and Innovation" photos (Elementor template 1253, only on the home page; Kia, Dec 15,
+ * TTR-4469): the photo column printed them at its full width (about 850px wide and 1000px tall on a desktop). Here
+ * they are at most 620px wide and 620px tall, the size of the photos beside the home page's other sections, whole
+ * (never cropped) and at their own proportions; on tablets, where the columns stack, the photo is centred.
+ */
+const TECH_PHOTOS =
+  '<style id="tech-photos">.elementor-1253 .vyr-image-wrapper{position:relative;max-width:620px}' +
+  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch{width:auto;height:auto;max-width:100%;max-height:620px}" +
+  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch:not(.vyr-active-image){inset:0 auto auto 0}" +
+  "@media (max-width:1024px){.elementor-1253 .vyr-image-wrapper{margin:0 auto;text-align:center}}</style>";
+
 function guard(html: string) {
-  const out = html.includes('id="overflow-guard"') ? html : html.replace("</head>", `${GUARD}\n</head>`);
+  let out = html.includes('id="overflow-guard"') ? html : html.replace("</head>", `${GUARD}\n</head>`);
+  if (out.includes('class="vyr-image-wrapper"') && !out.includes('id="tech-photos"')) out = out.replace("</head>", `${TECH_PHOTOS}\n</head>`);
   // Only pages with the TTR OS body container get the heading fix and the design mark.
   if (!out.includes("elementor-element-aa20001")) return out;
   const styled = out.includes('id="ttr-os-headings"') ? out : out.replace("</head>", `${TTR_OS_HEADINGS}\n</head>`);

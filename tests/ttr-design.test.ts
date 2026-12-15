@@ -92,3 +92,29 @@ test("photo library: every photo exists, and no generated image is in it", () =>
     assert.doesNotMatch(p.src, /gemini|chatgpt|generated/i);
   }
 });
+
+test("home page (TTR-4469): added sections show at the end with the front desk photo and no extra band", () => {
+  const home = seed.find((d) => d._type === "page" && d.path === "/")!;
+  const content = home.content as Fields[];
+  // As in the CMS: the page fixer's section sits before the page's last section ("Smile Reimagined").
+  const words = "At Ideal Dental Solutions in McLean, ideal dentistry means personalized care.";
+  const added = fixerSection([ptBlock("What does ideal dentistry mean at Ideal Dental Solutions?", "h2"), ptBlock(words)]);
+  const withAdded = { ...home, content: [...content.slice(0, -1), added, ...content.slice(-1)] };
+  const html = renderAt(seed.map((d) => (d === home ? withAdded : d)), "/");
+  const last = String(content[content.length - 1].elId);
+  const at = html.indexOf("What does ideal dentistry mean");
+  assert.ok(at > html.indexOf(`elementor-element-${last}`), "after the page's own sections");
+  assert.ok(at < html.indexOf("</main>"));
+  assert.match(html, new RegExp(words.replace(/[.,]/g, "\\$&")));
+  assert.match(between(html, "ttr-split-sec", "</section>"), /office-lobby-web\.jpg[^>]*style="object-position:88% 50%"/);
+  assert.equal(count(html, /ttr-cta/g) - count(html, /\.ttr-cta/g), 0, "no call to action band");
+  assert.ok(/href="tel:[^"]*703[^"]*442[^"]*0442"/.test(html) && html.includes('href="/appointment/"'), "phone and booking links stay");
+  // Other pages keep their band.
+  assert.equal(count(renderAt(drafts, "/services/cosmetic-dentistry/dental-bonding/"), /ttr-sec ttr-dark ttr-cta/g), 1);
+});
+
+test("home page technology photos are capped at 620px, only where the technology section is", () => {
+  const home = renderAt(seed, "/");
+  assert.match(home, /<style id="tech-photos">[^<]*vyr-image-wrapper\{position:relative;max-width:620px\}[^<]*max-height:620px/);
+  assert.doesNotMatch(renderAt(seed, "/services/cosmetic-dentistry/dental-bonding/"), /id="tech-photos"/);
+});

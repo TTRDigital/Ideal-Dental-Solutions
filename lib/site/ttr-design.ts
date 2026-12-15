@@ -1,7 +1,7 @@
 import { escapeAttr } from "../render/html.ts";
 import { renderTpl, type Fields, type RenderContext } from "../render/template.ts";
 import tonesJson from "../generated/section-tones.json" with { type: "json" };
-import { PhotoPicker, type Photo } from "./ttr-photos.ts";
+import { PhotoPicker, photoBySrc, type Photo } from "./ttr-photos.ts";
 import { contentPage } from "./ttr-page.ts";
 
 /** New pages use the content page template (TTR-3659); false falls back to the TTR-3311 layout below. */
@@ -179,7 +179,8 @@ export function band(tone: Tone, cls: string, inner: string) {
 }
 
 export function photoTag(p: Photo, cls: string, sizes: string) {
-  return `<img class="${cls}" src="${escapeAttr(p.src)}" width="${p.width}" height="${p.height}" alt="${escapeAttr(p.alt)}" loading="lazy" decoding="async" sizes="${sizes}">`;
+  const focus = p.focus ? ` style="object-position:${escapeAttr(p.focus)}"` : "";
+  return `<img class="${cls}" src="${escapeAttr(p.src)}" width="${p.width}" height="${p.height}" alt="${escapeAttr(p.alt)}"${focus} loading="lazy" decoding="async" sizes="${sizes}">`;
 }
 
 /** Text beside a photo (the site's two-column block); text only, boxed, when no photo is left. */
@@ -456,6 +457,14 @@ function toneAbove(content: Fields[], at: number): Tone {
 const HOME_LINE = "The Art of Exceptional Smiles";
 
 /**
+ * The home page (Kia, Dec 15, TTR-4469): the sections TTR OS added show at the end of the page, after the page's own
+ * sections (the CMS keeps them where they were put); the first one shows the practice's front desk; and no call to
+ * action band is added after them (the header keeps the booking button and the phone number). Words are unchanged.
+ */
+const lobby = photoBySrc("/wp-content/uploads/2026/07/office-lobby-web.jpg");
+const HOME = { path: "/", photo: lobby ? { ...lobby, focus: "88% 50%" } : null };
+
+/**
  * The page's content nodes with everything TTR OS wrote laid out in the site's components. Returns the content
  * unchanged (the same array) for a page TTR OS has not touched.
  */
@@ -484,7 +493,9 @@ export function designTtrContent(content: Fields[] | undefined, ctx: RenderConte
 
   // An existing page: each run of added nodes becomes the site's sections where TTR OS placed it, and the last run
   // ends with the call to action band.
-  const photos = new PhotoPicker(topic, pagePhotos(content.filter(isContainer)));
+  const home = page.path === HOME.path;
+  if (home) content = [...content.filter((n) => !isPlainNode(n)), ...content.filter(isPlainNode)];
+  const photos = new PhotoPicker(topic, pagePhotos(content.filter(isContainer)), home ? HOME.photo : null);
   const lastRun = content.findLastIndex(isPlainNode);
   const out: Fields[] = [];
   let styled = false;
@@ -504,7 +515,7 @@ export function designTtrContent(content: Fields[] | undefined, ctx: RenderConte
     }
     const laid = layRun(list, toneAbove(content, from), photos, false);
     const closing = laid.closing as Laid["closing"];
-    const cta = closing ? ctaBand(closing.title, closing.body, photos.pick(`${closing.title} treatment room comfort`)) : i - 1 === lastRun ? ctaBand(HOME_LINE, [], photos.pick("treatment room comfort")) : "";
+    const cta = closing ? ctaBand(closing.title, closing.body, photos.pick(`${closing.title} treatment room comfort`)) : i - 1 === lastRun && !home ? ctaBand(HOME_LINE, [], photos.pick("treatment room comfort")) : "";
     out.push(raw((styled ? "" : STYLE) + laid.html + cta));
     styled = true;
   }
