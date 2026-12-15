@@ -8,7 +8,8 @@
  * practice's own office photos (`own`) are the fallback, so a section never goes without a real photo.
  */
 
-export type Photo = { src: string; width: number; height: number; alt: string; words: string[]; own?: boolean };
+/** `focus` (CSS object-position) keeps the subject in view where a section crops the photo to a square. */
+export type Photo = { src: string; width: number; height: number; alt: string; words: string[]; own?: boolean; focus?: string };
 
 const U = "/wp-content/uploads/";
 
@@ -52,9 +53,12 @@ export class PhotoPicker {
   private used = new Set<string>();
   private readonly page: Set<string>;
   private readonly context: string;
-  constructor(context: string, pageSrcs: string[] = []) {
+  /** A photo chosen for the page's first designed section (the home page's front desk), used before any match. */
+  private first: Photo | null;
+  constructor(context: string, pageSrcs: string[] = [], first: Photo | null = null) {
     this.context = context;
     this.page = new Set(pageSrcs);
+    this.first = first;
   }
 
   /** Marks a photo as used (the hero's), so no section repeats it. */
@@ -64,6 +68,12 @@ export class PhotoPicker {
 
   /** The best photo for a section heading, or null when every photo is used. */
   pick(heading: string): Photo | null {
+    if (this.first) {
+      const chosen = this.first;
+      this.first = null;
+      this.used.add(chosen.src);
+      return chosen;
+    }
     const own = norm(heading);
     const topic = norm(this.context);
     let best: Photo | null = null;

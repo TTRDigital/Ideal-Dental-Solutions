@@ -77,6 +77,10 @@ Every page the site already has renders byte for byte the same (`tests/ttr-desig
 
 `lib/content-page.ts` applies it (`withAddition` in the page route, `resolveBlog` for posts), and it works the same on every CMS page. Only a **published** addition is read (`*[_type == "pageAddition" && path == $path]`, cached and refreshed on publish like the rest); a signed TTR OS preview (`/api/preview`) shows the draft, also on the built-in pages. Until one is published, no page changes (`tests/content-page.test.ts`). The site reads project `ncba5cqx` from `sanity/env.ts`, never from a shared environment variable, so it always reads this dataset.
 
+### TTR-4469 (Dec 2026): home page layout
+
+On the home page only (Kia's review): the sections TTR OS adds show at the end of the page, after "Smile Reimagined", whatever their place in the CMS (the CMS order is unchanged); the first one shows the front desk photo (`office-lobby-web.jpg`); and no "The Art of Exceptional Smiles" call to action band is added after them (the header keeps the booking button and the phone number). The words are unchanged. `HOME` in `lib/site/ttr-design.ts`. The "Technology and Innovation" photos are at most 620px wide and 620px tall, whole and at their own proportions (`TECH_PHOTOS` in `lib/site/optimize.ts`).
+
 ## Speed (lib/site/optimize.ts)
 
 Every page is rendered as WordPress printed it, then sped up on the way out (the CMS content and `npm run verify` are not affected):
