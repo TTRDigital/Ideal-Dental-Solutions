@@ -337,14 +337,14 @@ const TTR_OS_HEADINGS =
 /**
  * The home page's "Technology and Innovation" photos (Elementor template 1253, only on the home page; Kia, Dec 15,
  * TTR-4469): the photo column printed them at its full width (about 850px wide and 1000px tall on a desktop). Here
- * they are at most 620px wide and 620px tall, the size of the photos beside the home page's other sections, whole
- * (never cropped) and at their own proportions; on tablets, where the columns stack, the photo is centred.
+ * every photo sits in one frame beside the words, 720px wide and 600px tall at most (Kia, Dec 15: the 620px cap was
+ * too small, and each tab's photo was a different size). The photo fills the frame, trimmed a little at the edges
+ * where its shape differs; on tablets and phones, where the columns stack, the frame is full width and centred.
  */
 const TECH_PHOTOS =
-  '<style id="tech-photos">.elementor-1253 .vyr-image-wrapper{position:relative;max-width:620px}' +
-  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch{width:auto;height:auto;max-width:100%;max-height:620px}" +
-  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch:not(.vyr-active-image){inset:0 auto auto 0}" +
-  "@media (max-width:1024px){.elementor-1253 .vyr-image-wrapper{margin:0 auto;text-align:center}}</style>";
+  '<style id="tech-photos">.elementor-1253 .vyr-image-wrapper{position:relative;width:min(100%,720px);max-width:720px;height:auto;aspect-ratio:6/5}' +
+  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:50% 50%}" +
+  "@media (max-width:1024px){.elementor-1253 .vyr-image-wrapper{margin:0 auto}}</style>";
 
 function guard(html: string) {
   let out = html.includes('id="overflow-guard"') ? html : html.replace("</head>", `${GUARD}\n</head>`);
