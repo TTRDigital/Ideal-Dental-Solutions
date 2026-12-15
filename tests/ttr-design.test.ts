@@ -115,6 +115,6 @@ test("home page (TTR-4469): added sections show at the end with the front desk p
 
 test("home page technology photos are capped at 620px, only where the technology section is", () => {
   const home = renderAt(seed, "/");
-  assert.match(home, /<style id="tech-photos">[^<]*max-width:min\(100%,620px\);max-height:620px/);
+  assert.match(home, /<style id="tech-photos">[^<]*vyr-image-wrapper\{position:relative;max-width:620px\}[^<]*max-height:620px/);
   assert.doesNotMatch(renderAt(seed, "/services/cosmetic-dentistry/dental-bonding/"), /id="tech-photos"/);
 });

@@ -341,10 +341,10 @@ const TTR_OS_HEADINGS =
  * (never cropped) and at their own proportions; on tablets, where the columns stack, the photo is centred.
  */
 const TECH_PHOTOS =
-  '<style id="tech-photos">.elementor-1253 .vyr-image-wrapper{position:relative;width:fit-content;max-width:100%}' +
-  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch{width:auto;height:auto;max-width:min(100%,620px);max-height:620px}" +
+  '<style id="tech-photos">.elementor-1253 .vyr-image-wrapper{position:relative;max-width:620px}' +
+  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch{width:auto;height:auto;max-width:100%;max-height:620px}" +
   ".elementor-1253 .vyr-image-wrapper .vyr-image-switch:not(.vyr-active-image){inset:0 auto auto 0}" +
-  "@media (max-width:1024px){.elementor-1253 .vyr-image-wrapper{margin:0 auto}}</style>";
+  "@media (max-width:1024px){.elementor-1253 .vyr-image-wrapper{margin:0 auto;text-align:center}}</style>";
 
 function guard(html: string) {
   let out = html.includes('id="overflow-guard"') ? html : html.replace("</head>", `${GUARD}\n</head>`);
