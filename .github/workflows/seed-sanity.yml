@@ -1,9 +1,12 @@
 # Loads the site's built-in content (content/seed.json) into Sanity, so /cms has every page. Run it from the
 # browser: Actions > "Load content into Sanity" > Run workflow. Nothing to install or run on a computer.
 #
-# Only creates documents Sanity does not have yet (each has its _id and _type in content/seed.json). It never
+# drafts-only (the only mode TTR OS starts, TTR-4330) creates drafts.<id> where neither the published document
+# nor its draft exists, and never publishes: an editor reviews and publishes each draft in /cms.
+#
+# add-missing only creates documents Sanity does not have yet (each has its _id and _type in content/seed.json). It never
 # overwrites a document that exists, and skips one with an unpublished draft in /cms (scripts/seed.ts). Start
-# with dry-run: it lists what would be created and writes nothing.
+# with dry-run: it lists the exact ids each write mode would create and writes nothing.
 #
 # Needs the repository secret SANITY_WRITE_TOKEN (Settings > Secrets and variables > Actions): an Editor token
 # from sanity.io/manage > project ncba5cqx > API > Tokens. Not needed for dry-run. Delete or rotate the token
@@ -15,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "add-missing: create only what is not in Sanity yet, never overwrite. dry-run: list what add-missing would create, write nothing."
+        description: "dry-run: list the exact ids each mode would create, write nothing. drafts-only: create missing documents as unpublished drafts, never publish. add-missing: create missing documents published, never overwrite."
         type: choice
-        options: [dry-run, add-missing]
+        options: [dry-run, drafts-only, add-missing]
         default: dry-run
 
 permissions:
@@ -43,11 +46,12 @@ jobs:
           SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
           MODE: ${{ inputs.mode }}
         run: |
-          if [ "$MODE" = "add-missing" ] && [ -z "$SANITY_WRITE_TOKEN" ]; then
+          if [ "$MODE" != "dry-run" ] && [ -z "$SANITY_WRITE_TOKEN" ]; then
             echo "::error::Add the SANITY_WRITE_TOKEN secret first (Settings > Secrets and variables > Actions)."
             exit 1
           fi
           case "$MODE" in
+            drafts-only) node --experimental-strip-types --no-warnings scripts/seed.ts --drafts-only ;;
             add-missing) node --experimental-strip-types --no-warnings scripts/seed.ts ;;
             *) node --experimental-strip-types --no-warnings scripts/seed.ts --dry-run ;;
           esac
