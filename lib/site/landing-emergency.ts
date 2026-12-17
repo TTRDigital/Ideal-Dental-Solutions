@@ -138,7 +138,7 @@ export function emergencyLandingHtml(origin: string): string {
   const open = (label: string, cls = "btn") => `<button type="button" class="${cls}" data-open>${label}</button>`;
   return `<!DOCTYPE html><html lang="en-US"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(TITLE)}</title><meta name="description" content="${esc(DESCRIPTION)}"><meta name="robots" content="noindex,nofollow">
-<link rel="canonical" href="${origin}/emergency-dentist-mclean/"><link rel="icon" href="/favicon.ico">
+<link rel="canonical" href="${origin}/emergency-dentist-mclean-va-tooth-pain-broken-tooth/"><link rel="icon" href="/favicon.ico">
 <link rel="preload" as="image" href="${U}2026/07/treatment-room-web.jpg.webp">
 <style>${CSS}</style></head><body>
 <div class="bar"><div class="w"><a href="${MAPS}" target="_blank" rel="noopener">${ADDRESS}</a><a href="${TEL}">Call ${PHONE}</a></div></div>
