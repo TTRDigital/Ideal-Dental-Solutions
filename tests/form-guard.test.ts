@@ -97,3 +97,10 @@ test("page markup gets the hidden fields and the token script, once per form", (
   assert.match(out, /\/api\/form-token\//);
   assert.equal(withFormGuard("<body>no form</body>"), "<body>no form</body>");
 });
+
+test("a seller's pitch is blocked and a customer's request is not", async () => {
+  const { checkContent } = await import("../lib/form-guard.ts");
+  const base = { "Full Name": "Pat Smith", "Email Address": "pat@example.com", "Phone Number": "(703) 555-0199" };
+  assert.equal(checkContent({ ...base, Comments: "I'm a developer doing white-label builds for agencies. Happy to start with a paid test." }), "spam_words");
+  assert.equal(checkContent({ ...base, Comments: "I chipped a front tooth last night. Can someone call me this morning?" }), null);
+});

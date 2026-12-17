@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { landingFromHome } from "../lib/site/landing-from-home.ts";
+
+const HOME = `<html><head><title>Home</title><meta name="description" content="x" /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://idealdentalsolutions.com/" /></head><body><header id="header" class="ct-header"><nav>menu</nav></header><main id="main"><h1 class="elementor-heading-title elementor-size-default">The Art of Exceptional Smiles</h1><div class="elementor-heading-title">Designed for the life you’re meant to live.</div><a class="b" href="/appointment/">Schedule Appointment</a></main><footer>f</footer></body></html>`;
+
+test("home page becomes the landing page", () => {
+  const h = landingFromHome(HOME);
+  assert.match(h, /noindex, nofollow/);
+  assert.doesNotMatch(h, /rel="canonical"/);
+  assert.doesNotMatch(h, /<nav>menu/);
+  assert.match(h, /8280 Greensboro Drive, Unit 105, McLean, VA 22102/);
+  assert.match(h, /href="tel:\+17034420442"/);
+  assert.match(h, /Tooth pain or a broken tooth\?/);
+  assert.match(h, /href="#request" data-open/);
+  assert.doesNotMatch(h, /href="\/appointment\/"/);
+  assert.match(h, /<dialog id="req"/);
+  assert.match(h, /elementor_pro_forms_send_form/);
+  assert.match(h, /Google review/);
+});
+
+test("no banned wording and McLean only", () => {
+  const h = landingFromHome(HOME);
+  assert.doesNotMatch(h, /same-day|same day|24\/7|walk-in|insurance|financing|guarantee|painless|Arlington/i);
+});
