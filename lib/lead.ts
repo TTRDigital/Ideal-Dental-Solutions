@@ -47,6 +47,40 @@ function pick(fields: Record<string, string>, re: RegExp, not?: RegExp) {
   return key ? fields[key] : "";
 }
 
+/** Ad click ids and campaign tags kept with a lead (the Google Ads landing page adds them to its form as hidden fields). */
+const ATTRIBUTION = ["gclid", "gbraid", "wbraid", "utm_source", "utm_medium", "utm_campaign", "utm_term"] as const;
+
+/** The Google Ads landing page (app/emergency-dentist-mclean-va-tooth-pain-broken-tooth). */
+export const ADS_LANDING_PATH = "/emergency-dentist-mclean-va-tooth-pain-broken-tooth/";
+
+/** Click ids and campaign tags of a lead: the form's own fields first, else the address of the page it was sent from. */
+export function attribution(lead: Lead): Record<string, string> {
+  let query: URLSearchParams | null = null;
+  try {
+    query = new URL(lead.page).searchParams;
+  } catch {}
+  const out: Record<string, string> = {};
+  for (const k of ATTRIBUTION) {
+    const v = (lead.fields[k] || query?.get(k) || "").trim().slice(0, 200);
+    if (v) out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * Extra GoHighLevel tags, so ad leads can be told apart from other website leads: "google-ads" when the lead
+ * carries a Google click id (or Google cpc campaign tags), "ads-landing-page" when it came from the landing page.
+ */
+export function adTags(lead: Lead, a = attribution(lead)): string[] {
+  const tags: string[] = [];
+  const paid = Boolean(a.gclid || a.gbraid || a.wbraid) || (/^google$/i.test(a.utm_source || "") && /^(cpc|ppc|paid)/i.test(a.utm_medium || ""));
+  if (paid) tags.push("google-ads");
+  try {
+    if (new URL(lead.page).pathname.replace(/\/?$/, "/") === ADS_LANDING_PATH) tags.push("ads-landing-page");
+  } catch {}
+  return tags;
+}
+
 export async function deliverLead(lead: Lead) {
   const f = lead.fields;
   const name = pick(f, /^(full )?name$/i) || f.name || "";
@@ -58,6 +92,7 @@ export async function deliverLead(lead: Lead) {
   const service = pick(f, /service|treatment/i);
   const [first, ...rest] = name.trim().split(/\s+/);
   const tasks: Promise<void>[] = [];
+  const attr = attribution(lead);
 
   const webhook = clean(process.env.GHL_WEBHOOK_URL);
   if (!/^https?:\/\//.test(webhook)) {
@@ -75,7 +110,7 @@ export async function deliverLead(lead: Lead) {
         body: JSON.stringify({
           source: "Website form",
           form: lead.form,
-          tags: ["website-lead", ...(lead.tag ? [lead.tag] : [])],
+          tags: ["website-lead", ...(lead.tag ? [lead.tag] : []), ...adTags(lead, attr)],
           submitted_at: new Date().toISOString(),
           name,
           first_name: first || "",
@@ -87,6 +122,7 @@ export async function deliverLead(lead: Lead) {
           postal_code: zip,
           service_needed: service,
           page_url: lead.page,
+          ...attr,
           fields: f,
         }),
       }),

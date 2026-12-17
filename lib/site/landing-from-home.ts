@@ -13,7 +13,7 @@ const ADDRESS = "8280 Greensboro Drive, Unit 105, McLean, VA 22102";
 const MAPS = "https://www.google.com/maps/search/?api=1&query=Ideal+Dental+Solutions+8280+Greensboro+Drive+Unit+105+McLean+VA+22102";
 const LOGO = "/wp-content/uploads/2026/07/image__4_-removebg-preview-300x108.png.webp";
 const TITLE = "Tooth Pain or a Broken Tooth in McLean, VA | Ideal Dental Solutions";
-const DESCRIPTION = "Tooth pain, a broken tooth or a dental problem in McLean or Tysons? Call Ideal Dental Solutions at (703) 442-0442 or request an appointment online.";
+const DESCRIPTION = "Tooth pain, a broken tooth or a dental problem in McLean or Vienna? Call Ideal Dental Solutions at (703) 442-0442 or request an appointment online.";
 
 /** Real Google reviews of Ideal Dental Solutions (TTR OS gbp reviews), word for word, reviewer first name and initial only. */
 const REVIEWS: { who: string; text: string }[] = [
@@ -51,6 +51,12 @@ const REVIEWS: { who: string; text: string }[] = [
  }
 ];
 
+/**
+ * Facts Dr. Adili gave by email on Dec 17, 2026 (answers to TTR's questions): Invisalign provider; implants from the
+ * brands TTR's question named (Straumann, Nobel Biocare) plus BioHorizons and 3i; ADA member. For his review on the page.
+ */
+const TRUST = "ADA member dentist · Invisalign provider · Dental implants: Straumann, Nobel Biocare, BioHorizons and 3i";
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const CSS = `<style id="lp-home">
@@ -80,6 +86,7 @@ section.ttr-split-sec,section.ttr-cta{display:none!important}
 .lp-rv .arr{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid #dadce0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:20px;cursor:pointer;display:none;z-index:2}.lp-rv .arr.l{left:4px}.lp-rv .arr.r{right:4px}
 @media(min-width:860px){.lp-rv .arr{display:block}}
 .lp-sticky{display:none}
+.lp-trust{margin:10px 0 0;font:500 14px/1.45 Urbanist,sans-serif;color:#fff;opacity:.92}@media(min-width:860px){.lp-trust{font-size:16px}}
 #req{border:0;border-radius:6px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:Urbanist,sans-serif;background:#1c1c1c;color:#fff}
 #req::backdrop{background:rgba(10,8,10,.75)}
 #req .card{padding:28px 26px;position:relative}#req h2{margin:0 0 18px;font:600 24px/1.2 Urbanist,sans-serif;color:#fff;text-transform:uppercase;padding-right:36px}
@@ -133,6 +140,8 @@ export function landingFromHome(home: string): string {
   // Hero words.
   h = h.replace(/(<h1 class="elementor-heading-title[^"]*">)The Art of Exceptional Smiles(<\/h1>)/, "$1Tooth pain or a broken tooth?$2");
   h = h.replace("Designed for the life you’re meant to live.", `Call ${PHONE} and tell us what is going on.`);
+  // The practice's own credentials, under the hero line.
+  h = h.replace(`Call ${PHONE} and tell us what is going on.</div>`, `$&<p class="lp-trust">${esc(TRUST)}</p>`);
   // Every "Schedule Appointment" button opens the form pop-up.
   h = h.replace(/<a([^>]*?) href="\/appointment\/"/g, '<a$1 href="#request" data-open');
   // The home page's background video, put in so it plays on phones too and never shows a black box or a play button.
