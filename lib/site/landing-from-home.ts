@@ -18,7 +18,7 @@ const DESCRIPTION = "Tooth pain, a broken tooth or a dental problem in McLean or
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const CSS = `<style id="lp-home">
-.lp-bar{background:#1a1a1a;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;text-align:center;padding:7px 12px}.lp-bar a{color:#fff;text-decoration:none;margin:0 8px;white-space:nowrap}
+.lp-bar{background:#1a1a1a;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;text-align:center;padding:7px 12px}.lp-bar a{color:#fff;text-decoration:none;margin:0 8px}.elementor-element-34be884{background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)),url(/wp-content/uploads/2026/07/treatment-room-web.jpg) center/cover no-repeat!important}
 .lp-head{background:#fef8f3;border-bottom:1px solid #f0e6dc;font-family:Inter,system-ui,sans-serif}
 .lp-head .in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lp-head img{width:130px;height:auto;display:block}.lp-head .r{display:flex;align-items:center;gap:14px}
@@ -39,7 +39,7 @@ const CSS = `<style id="lp-home">
 #req button.go{margin-top:16px;width:100%;border:0;cursor:pointer;background:#ff6310;color:#fff;font-weight:700;font-size:18px;border-radius:999px;min-height:50px}#req button.go:disabled{opacity:.6}
 #req .msg{margin-top:12px;font-size:15px}#req .msg.ok{color:#1b6b2f;font-weight:600}#req .msg.err{color:#a32020}
 @media(min-width:860px){.lp-head img{width:170px}.lp-head .ph{font-size:17px}.lp-rv .g{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:859px){.lp-sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.lp-sticky .lp-btn{display:block;text-align:center}body{padding-bottom:72px}.lp-head .lp-btn{padding:9px 12px;font-size:13px}.lp-head .in{padding:8px 12px;gap:6px}.lp-head img{width:92px}.lp-head .r{gap:8px}.lp-head .ph{font-size:13px}}
+@media(max-width:859px){.elementor-element-34be884 .elementor-background-video-container{display:none!important}.lp-bar a{display:block;margin:0}.lp-sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.lp-sticky .lp-btn{display:block;text-align:center}body{padding-bottom:72px}.lp-head .lp-btn{padding:9px 12px;font-size:13px}.lp-head .in{padding:8px 12px;gap:6px}.lp-head img{width:92px}.lp-head .r{gap:8px}.lp-head .ph{font-size:13px}}
 </style>`;
 
 const BAR = `<div class="lp-bar"><a href="${MAPS}" target="_blank" rel="noopener">${ADDRESS}</a><a href="${TEL}">Call ${PHONE}</a></div>`;
