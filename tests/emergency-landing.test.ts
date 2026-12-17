@@ -23,3 +23,10 @@ test("no banned wording and McLean only", () => {
   const h = landingFromHome(HOME);
   assert.doesNotMatch(h, /same-day|same day|24\/7|walk-in|insurance|financing|guarantee|painless|Arlington/i);
 });
+
+test("reviews come right after the before and after section", () => {
+  const home = HOME.replace("<footer>", '<div class="elementor-element e-parent" data-id="x"><div class="in"><h2>Before and After Photos</h2><div>a</div></div></div><div class="elementor-element e-parent" data-id="y">next</div><footer>').replace("</main>", "</main>");
+  const h = landingFromHome(home);
+  const ba = h.indexOf("Before and After Photos"), rv = h.indexOf('class="lp-rv"'), next = h.indexOf('data-id="y"');
+  assert.ok(ba > 0 && rv > ba && next > rv);
+});
