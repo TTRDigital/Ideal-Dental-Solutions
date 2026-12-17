@@ -1,0 +1,73 @@
+import { REVIEWS, SCRIPT, emergencyLandingHtml } from "./landing-emergency.ts";
+
+/**
+ * The Google Ads landing page is the real home page, rendered by the same code as the home page, with a few
+ * changes on top (Kia, Dec 17: "just clone the homepage and optimize it like a landing page"): menu removed,
+ * address and phone bar and a "Request an appointment" button that opens the form pop-up, an emergency
+ * headline, a Google reviews section, a phone bar on mobile. Not indexed. Everything else is the home page.
+ */
+
+const PHONE = "(703) 442-0442";
+const TEL = "tel:+17034420442";
+const ADDRESS = "8280 Greensboro Drive, Unit 105, McLean, VA 22102";
+const MAPS = "https://www.google.com/maps/search/?api=1&query=Ideal+Dental+Solutions+8280+Greensboro+Drive+Unit+105+McLean+VA+22102";
+const LOGO = "/wp-content/uploads/2026/07/image__4_-removebg-preview-300x108.png.webp";
+const TITLE = "Tooth Pain or a Broken Tooth in McLean, VA | Ideal Dental Solutions";
+const DESCRIPTION = "Tooth pain, a broken tooth or a dental problem in McLean or Tysons? Call Ideal Dental Solutions at (703) 442-0442 or request an appointment online.";
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const CSS = `<style id="lp-home">
+.lp-bar{background:#1a1a1a;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;text-align:center;padding:7px 12px}.lp-bar a{color:#fff;text-decoration:none;margin:0 8px;white-space:nowrap}
+.lp-head{background:#fef8f3;border-bottom:1px solid #f0e6dc;font-family:Inter,system-ui,sans-serif}
+.lp-head .in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lp-head img{width:130px;height:auto;display:block}.lp-head .r{display:flex;align-items:center;gap:14px}
+.lp-head .ph{color:#1a1a1a;font-weight:700;text-decoration:none;display:none}
+.lp-btn{background:#ff6310;color:#fff!important;border:0;border-radius:999px;padding:11px 20px;font:700 15px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.lp-rv{background:#faf8f3;padding:56px 20px;font-family:Inter,system-ui,sans-serif;text-align:center}.lp-rv h2{margin:0 0 4px;font-size:clamp(26px,3.4vw,36px)}
+.lp-rv .st{color:#f5a623;letter-spacing:2px;font-size:19px}.lp-rv p.s{color:#666;margin:6px 0 24px}
+.lp-rv .g{max-width:1120px;margin:0 auto;display:grid;gap:18px;grid-template-columns:1fr;text-align:left}
+.lp-rv figure{margin:0;background:#fff;border:1px solid #e7e4d8;border-radius:14px;padding:22px}.lp-rv blockquote{margin:8px 0 12px;font-size:16px;color:#333}.lp-rv figcaption{font-weight:700;font-size:15px}.lp-rv small{display:block;color:#777;font-weight:400}
+.lp-sticky{display:none}
+#req{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45);font-family:Inter,system-ui,sans-serif;color:#333}
+#req::backdrop{background:rgba(10,8,10,.7)}
+#req .card{padding:28px;position:relative}#req h2{margin:0 0 4px;font-size:24px;color:#1a1a1a}#req p.s{margin:0 0 12px;font-size:15px;color:#555}
+#req .x{position:absolute;top:10px;right:12px;width:40px;height:40px;border:0;background:transparent;font-size:28px;line-height:1;cursor:pointer;color:#1a1a1a}
+#req label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px;color:#1a1a1a}
+#req input[type=text],#req input[type=tel],#req input[type=email],#req textarea{width:100%;font:inherit;padding:12px;border:1px solid #bdb9ab;border-radius:8px;background:#fff;min-height:48px}
+#req textarea{min-height:84px;resize:vertical}
+#req button.go{margin-top:16px;width:100%;border:0;cursor:pointer;background:#ff6310;color:#fff;font-weight:700;font-size:18px;border-radius:999px;min-height:50px}#req button.go:disabled{opacity:.6}
+#req .msg{margin-top:12px;font-size:15px}#req .msg.ok{color:#1b6b2f;font-weight:600}#req .msg.err{color:#a32020}
+@media(min-width:860px){.lp-head .ph{display:inline}.lp-head img{width:170px}.lp-rv .g{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:859px){.lp-sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.lp-sticky .lp-btn{display:block;text-align:center}body{padding-bottom:72px}.lp-head .lp-btn{padding:10px 14px;font-size:14px}}
+</style>`;
+
+const BAR = `<div class="lp-bar"><a href="${MAPS}" target="_blank" rel="noopener">${ADDRESS}</a><a href="${TEL}">Call ${PHONE}</a></div>`;
+const HEAD = `<div class="lp-head"><div class="in"><a href="/"><img src="${LOGO}" width="170" height="61" alt="Ideal Dental Solutions"></a><div class="r"><a class="ph" href="${TEL}">${PHONE}</a><a class="lp-btn" href="#request" data-open>Request help</a></div></div></div>`;
+const REVIEWS_HTML = `<section class="lp-rv"><h2>What patients say on Google</h2><div class="st" aria-hidden="true">★★★★★</div><p class="s">Real reviews from patients of Ideal Dental Solutions.</p><div class="g">${REVIEWS.map((r) => `<figure><div class="st" aria-label="5 stars">★★★★★</div><blockquote>“${esc(r.text)}”</blockquote><figcaption>${esc(r.who)}<small>Google review</small></figcaption></figure>`).join("")}</div></section>`;
+const STICKY = `<div class="lp-sticky"><a class="lp-btn" href="${TEL}">Call ${PHONE}</a></div>`;
+
+/** The pop-up form and its script, as the stand-alone landing page defines them (one copy of the form). */
+function dialog(): string {
+  return emergencyLandingHtml("").match(/<dialog id="req"[\s\S]*?<\/dialog>/)?.[0] ?? "";
+}
+
+export function landingFromHome(home: string): string {
+  let h = home;
+  h = h.replace(/<meta name="robots"[^>]*>/i, '<meta name="robots" content="noindex, nofollow" />');
+  h = h.replace(/<link rel="canonical"[^>]*>\s*/i, "");
+  h = h.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(TITLE)}</title>`);
+  h = h.replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${esc(DESCRIPTION)}" />`);
+  // Menu out: the page's own header is replaced with the logo, phone and the request button.
+  h = h.replace(/<header id="header"[\s\S]*?<\/header>/, "");
+  h = h.replace(/(<main id="main")/, `${BAR}${HEAD}$1`);
+  // Hero words.
+  h = h.replace(/(<h1 class="elementor-heading-title[^"]*">)The Art of Exceptional Smiles(<\/h1>)/, "$1Tooth pain or a broken tooth in McLean? Call Ideal Dental Solutions.$2");
+  h = h.replace("Designed for the life you’re meant to live.", `Call ${PHONE} and tell us what is going on. Our McLean office is near Tysons.`);
+  // Every "Schedule Appointment" button opens the form pop-up.
+  h = h.replace(/<a([^>]*?) href="\/appointment\/"/g, '<a$1 href="#request" data-open');
+  h = h.replace(/(<footer)/, `${REVIEWS_HTML}$1`);
+  h = h.replace("</head>", `${CSS}</head>`);
+  h = h.replace(/<\/body>/, `${STICKY}${dialog()}<script async src="https://www.google.com/recaptcha/api.js"></script>${SCRIPT}</body>`);
+  return h;
+}

@@ -38,7 +38,7 @@ const CARDS: { title: string; line: string; photo: string; alt: string }[] = [
 const BA = [21, 20, 19, 18, 17, 16, 15, 13, 12, 11].map((n) => ({ src: `${U}2026/07/ba-${n}.png.webp`, alt: `Before and after photo of a patient's smile, case ${n}` }));
 
 /** Real Google reviews of the practice, word for word (TTR OS, Business Profile). First name and last initial only. */
-const REVIEWS: { who: string; text: string }[] = [
+export const REVIEWS: { who: string; text: string }[] = [
   { who: "Jacob L.", text: "My first visit today and I’m super impressed. Friendly staff, excellent service, and extremely efficient. Thank you!" },
   { who: "Alyssa", text: "I went to Dr. Sepahi for a second opinion, and he helped me get a second chance on one of my teeth! I love everyone in the office, they’re so kind and helpful! Thank you so much, everyone!" },
   { who: "Site L.", text: "Ideal Dental Solution is awesome! The staff is incredibly kind and welcoming. Dr. Sepahi is excellent—patient, attentive, and truly takes the time to listen to all concerns, providing the best solutions until you’re completely satisfied. Highly recommend!" },
@@ -116,7 +116,7 @@ textarea{min-height:84px;resize:vertical}
 
 const VIDEO = `<script>(function(){var v=document.getElementById("vid");if(!v||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;var id=v.getAttribute("data-id");function go(){var f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&controls=0&modestbranding=1&playsinline=1&rel=0&disablekb=1&iv_load_policy=3";f.setAttribute("allow","autoplay;encrypted-media");f.setAttribute("title","Ideal Dental Solutions");f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.onload=function(){setTimeout(function(){v.className="vid on"},700)};v.appendChild(f)}if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();</script>`;
 
-const SCRIPT = `<script>(function(){
+export const SCRIPT = `<script>(function(){
 var d=document.getElementById("req"),f=document.getElementById("lp-form"),m=document.getElementById("lp-msg"),b=f.querySelector("button.go");
 function tok(){fetch("/api/form-token/",{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j&&j.token)f.querySelector("[name=ttr_ft]").value=j.token}).catch(function(){})}
 tok();setInterval(tok,5400000);
