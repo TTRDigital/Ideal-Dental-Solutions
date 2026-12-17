@@ -30,3 +30,11 @@ test("reviews come right after the before and after section", () => {
   const ba = h.indexOf("Before and After Photos"), rv = h.indexOf('class="lp-rv"'), next = h.indexOf('data-id="y"');
   assert.ok(ba > 0 && rv > ba && next > rv);
 });
+
+test("the hero carries the credentials Dr. Adili confirmed, and the description names McLean and Vienna (the campaign's areas)", () => {
+  const h = landingFromHome(HOME);
+  assert.match(h, /<p class="lp-trust">ADA member dentist · Invisalign provider · Dental implants: Straumann, Nobel Biocare, BioHorizons and 3i<\/p>/);
+  assert.equal(h.split(`class="lp-trust"`).length - 1, 1, "one line");
+  assert.match(h, /<meta name="description" content="[^"]*McLean or Vienna\?/);
+  assert.doesNotMatch(h, /<meta name="description" content="[^"]*Tysons/);
+});
