@@ -22,7 +22,7 @@ const CSS = `<style id="lp-home">
 .lp-vid{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1.2s;z-index:0;background:#000}.lp-vid.on{opacity:1}.lp-vid::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
 .lp-vid iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:0;pointer-events:none;max-width:none!important;max-height:none!important}
 .elementor-element-34be884>.e-con-inner>.elementor-element{position:relative;z-index:1}
-.elementor-element-8bbbf91{display:none!important}
+section.ttr-split-sec{display:none!important}
 .lp-bar{background:#1a1a1a;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;text-align:center;padding:7px 12px}.lp-bar a{color:#fff;text-decoration:none;margin:0 8px}.elementor-element-34be884{background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)),url(/wp-content/uploads/2026/07/treatment-room-web.jpg) center/cover no-repeat!important}
 .lp-head{background:#fef8f3;border-bottom:1px solid #f0e6dc;font-family:Inter,system-ui,sans-serif}
 .lp-head .in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}
