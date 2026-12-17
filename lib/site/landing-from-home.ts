@@ -29,10 +29,13 @@ section.ttr-split-sec,section.ttr-cta{display:none!important}
 .lp-head img{width:130px;height:auto;display:block}.lp-head .r{display:flex;align-items:center;gap:14px}
 .lp-head .ph{color:#1a1a1a;font-weight:700;text-decoration:none;white-space:nowrap;font-size:15px}
 .lp-btn{background:#ff6310;color:#fff!important;border:0;border-radius:999px;padding:11px 20px;font:700 15px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
-.lp-rv{background:#faf8f3;padding:56px 20px;font-family:Inter,system-ui,sans-serif;text-align:center}.lp-rv h2{margin:0 0 4px;font-size:clamp(26px,3.4vw,36px)}
-.lp-rv .st{color:#f5a623;letter-spacing:2px;font-size:19px}.lp-rv p.s{color:#666;margin:6px 0 24px}
-.lp-rv .g{max-width:1120px;margin:0 auto;display:grid;gap:18px;grid-template-columns:1fr;text-align:left}
-.lp-rv figure{margin:0;background:#fff;border:1px solid #e7e4d8;border-radius:14px;padding:22px}.lp-rv blockquote{margin:8px 0 12px;font-size:16px;color:#333}.lp-rv figcaption{font-weight:700;font-size:15px}.lp-rv small{display:block;color:#777;font-weight:400}
+.lp-rv{background:#fff;padding:56px 20px;font-family:Urbanist,sans-serif;text-align:center;color:#333}.lp-rv h2{margin:0 0 8px;font:600 24px/1.3 Urbanist,sans-serif;color:#111518}
+.lp-rv .st{color:#f5a623;letter-spacing:2px;font-size:16px}.lp-rv p.s{font:400 16px/1.65 Urbanist,sans-serif;color:#333;margin:6px 0 28px}
+.lp-rv .g{max-width:1120px;margin:0 auto;display:grid;gap:20px;grid-template-columns:1fr;text-align:left}
+.lp-rv figure{margin:0;background:#fff;border:0;border-radius:0;padding:22px;box-shadow:0 2px 18px rgba(17,21,24,.09)}
+.lp-rv blockquote{margin:8px 0 14px!important;padding:0!important;border:0!important;background:none!important;font:400 16px/1.65 Urbanist,sans-serif!important;font-style:normal!important;color:#3f444b!important}
+.lp-rv blockquote::before,.lp-rv blockquote::after{content:none!important}
+.lp-rv figcaption{font:600 16px Urbanist,sans-serif;color:#111518}.lp-rv small{display:block;color:#777;font:400 14px Urbanist,sans-serif}
 .lp-sticky{display:none}
 #req{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45);font-family:Inter,system-ui,sans-serif;color:#333}
 #req::backdrop{background:rgba(10,8,10,.7)}
@@ -68,7 +71,7 @@ export function landingFromHome(home: string): string {
   h = h.replace(/(<main id="main")/, `${BAR}${HEAD}$1`);
   // Hero words.
   h = h.replace(/(<h1 class="elementor-heading-title[^"]*">)The Art of Exceptional Smiles(<\/h1>)/, "$1Tooth pain or a broken tooth?$2");
-  h = h.replace("Designed for the life you’re meant to live.", `Call ${PHONE} and tell us what is going on. Our McLean office is near Tysons.`);
+  h = h.replace("Designed for the life you’re meant to live.", `Call ${PHONE} and tell us what is going on.`);
   // Every "Schedule Appointment" button opens the form pop-up.
   h = h.replace(/<a([^>]*?) href="\/appointment\/"/g, '<a$1 href="#request" data-open');
   // The home page's background video, put in so it plays on phones too and never shows a black box or a play button.
