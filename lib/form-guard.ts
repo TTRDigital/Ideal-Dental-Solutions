@@ -81,6 +81,10 @@ function botPattern(s: string) {
 }
 
 type Fields = Record<string, string>;
+const SELLER_PHRASES = ["white-label", "white label", "paid test", "extra hands", "i'm a developer", "i am a developer", "i'm a freelance", "freelancer", "our agency", "my agency",
+  "we offer", "our services", "we specialize", "we specialise", "i specialize", "i can help you", "i'd be glad to", "free audit", "free seo audit", "guest post", "backlink",
+  "link building", "outsourc", "offshore", "reseller", "partnership opportunity", "i came across", "i noticed your website", "i saw you", "i saw your", "live demo",
+  "my portfolio", "rank your website", "first page of google", "boost your", "cold email", "quick chat", "for agencies"];
 const find = (f: Fields, re: RegExp, not?: RegExp) => Object.keys(f).find((k) => re.test(k) && !not?.test(k));
 
 /** Content checks on the fields as the route labels them (Full Name, Email Address, Phone Number, Comments ...). */
@@ -111,6 +115,8 @@ export function checkContent(f: Fields): BlockReason | null {
   if (free.length > 2000) return "message_too_long";
   if (LINK.test(free) || DOMAIN.test(free) || LINK.test(name ?? "")) return "link_in_text";
   if (SPAM_WORDS.test(free) || SPAM_WORDS.test(name ?? "")) return "spam_words";
+  // Sellers pitching their own services (white-label work, backlinks, "I'm a developer"): two of their phrases is enough.
+  if (SELLER_PHRASES.filter((p) => free.toLowerCase().replace(/[\u2018\u2019]/g, "'").includes(p)).length >= 2) return "spam_words";
   if (botPattern(text)) return "bot_pattern";
   if (name && email && name.toLowerCase() === email.toLowerCase()) return "bot_pattern";
   return null;

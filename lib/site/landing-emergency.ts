@@ -125,7 +125,7 @@ d.querySelector(".x").addEventListener("click",function(){d.close()});
 d.addEventListener("click",function(e){if(e.target===d)d.close()});
 var t=document.querySelector(".ba .track");document.querySelectorAll(".ba .nav button").forEach(function(x){x.addEventListener("click",function(){t.scrollBy({left:(x.getAttribute("data-dir")==="1"?1:-1)*t.clientWidth*.8,behavior:"smooth"})})});
 var q=new URLSearchParams(location.search);["gclid","gbraid","wbraid","utm_source","utm_medium","utm_campaign","utm_term"].forEach(function(k){if(q.get(k)){var i=document.createElement("input");i.type="hidden";i.name="form_fields["+k+"]";i.value=q.get(k).slice(0,200);f.appendChild(i)}});
-f.addEventListener("submit",function(e){e.preventDefault();m.className="msg";m.textContent="";b.disabled=true;
+f.addEventListener("submit",function(e){e.preventDefault();m.className="msg";m.textContent="";var rc=f.querySelector("[name=g-recaptcha-response]");if(rc&&!rc.value){m.className="msg err";m.textContent="Please tick \u201cI\u2019m not a robot\u201d and send again.";return}b.disabled=true;
 var x=new FormData(f);fetch("/wp-admin/admin-ajax.php",{method:"POST",body:x,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){
 if(j&&j.success){m.className="msg ok";m.textContent="Thank you. We received your request and will call you back. If it cannot wait, call ${PHONE}.";f.reset();tok();try{window.gtag("event","generate_lead",{form_name:"emergency-landing",page_path:location.pathname,transport_type:"beacon"})}catch(z){}}
 else{m.className="msg err";m.textContent=(j&&j.data&&j.data.message)||"Something went wrong. Please call ${PHONE}.";b.disabled=false}
@@ -163,15 +163,16 @@ export function emergencyLandingHtml(origin: string): string {
 <section class="sec cream"><div class="w faq"><h2 class="t c">Questions</h2>${faq}</div></section>
 <footer class="foot"><div class="w"><strong>Ideal Dental Solutions</strong> · ${ADDRESS} · <a href="${TEL}">${PHONE}</a><br><a href="/">idealdentalsolutions.com</a></div></footer>
 <div class="sticky"><a class="btn" href="${TEL}">Call ${PHONE}</a></div>
-<dialog id="req" aria-label="Request an appointment"><div class="card"><button type="button" class="x" aria-label="Close">&times;</button><h2>Request an appointment</h2><p class="s">Send us a few details and our team will call you back.</p>
-<form id="lp-form" novalidate><input type="hidden" name="action" value="elementor_pro_forms_send_form"><input type="hidden" name="post_id" value="lp-emergency"><input type="hidden" name="form_id" value="emergency"><input type="hidden" name="referrer" value=""><input type="hidden" name="ttr_ft" value="">
+<dialog id="req" aria-label="Request an appointment"><div class="card"><button type="button" class="x" aria-label="Close">&times;</button><h2>Request an appointment</h2>
+<form id="lp-form"><input type="hidden" name="action" value="elementor_pro_forms_send_form"><input type="hidden" name="post_id" value="314"><input type="hidden" name="form_id" value="4c3fd22"><input type="hidden" name="referer_title" value="Emergency landing page"><input type="hidden" name="ttr_ft" value="">
 <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off"></div>
-<label for="n">Full name</label><input id="n" type="text" name="form_fields[Full Name]" autocomplete="name" required>
-<label for="p">Phone number</label><input id="p" type="tel" name="form_fields[Phone Number]" autocomplete="tel" required>
-<label for="e">Email address</label><input id="e" type="email" name="form_fields[Email Address]" autocomplete="email">
-<label for="c">What is going on?</label><textarea id="c" name="form_fields[Comments]"></textarea>
-<div class="g-recaptcha" data-sitekey="${RECAPTCHA_SITE_KEY}" style="margin-top:12px"></div>
-<button type="submit" class="go">Send my request</button><div id="lp-msg" class="msg" role="status" aria-live="polite"></div></form></div></dialog>
+<label for="n">Full Name <b>*</b></label><input id="n" type="text" name="form_fields[full_name]" autocomplete="name" required>
+<label for="e">Email Address <b>*</b></label><input id="e" type="email" name="form_fields[email]" autocomplete="email" required>
+<label for="p">Phone Number <b>*</b></label><input id="p" type="tel" name="form_fields[phone]" autocomplete="tel" required>
+<label for="t">Preferred Callback Time <b>*</b></label><select id="t" name="form_fields[field_32e2b58]" required><option value="Morning">Morning</option><option value="Afternoon">Afternoon</option><option value="Evening">Evening</option></select>
+<label for="c">Comments <b>*</b></label><textarea id="c" name="form_fields[field_e2db4d3]" rows="4" required></textarea>
+<div class="g-recaptcha" data-sitekey="${RECAPTCHA_SITE_KEY}" style="margin-top:14px"></div>
+<button type="submit" class="go">Schedule Appointment</button><div id="lp-msg" class="msg" role="status" aria-live="polite"></div></form></div></dialog>
 <script type="application/ld+json">${faqLd}</script>
 <script async src="https://www.google.com/recaptcha/api.js"></script>
 ${VIDEO}
