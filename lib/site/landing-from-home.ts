@@ -22,7 +22,7 @@ const CSS = `<style id="lp-home">
 .lp-head{background:#fef8f3;border-bottom:1px solid #f0e6dc;font-family:Inter,system-ui,sans-serif}
 .lp-head .in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lp-head img{width:130px;height:auto;display:block}.lp-head .r{display:flex;align-items:center;gap:14px}
-.lp-head .ph{color:#1a1a1a;font-weight:700;text-decoration:none;display:none}
+.lp-head .ph{color:#1a1a1a;font-weight:700;text-decoration:none;white-space:nowrap;font-size:15px}
 .lp-btn{background:#ff6310;color:#fff!important;border:0;border-radius:999px;padding:11px 20px;font:700 15px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
 .lp-rv{background:#faf8f3;padding:56px 20px;font-family:Inter,system-ui,sans-serif;text-align:center}.lp-rv h2{margin:0 0 4px;font-size:clamp(26px,3.4vw,36px)}
 .lp-rv .st{color:#f5a623;letter-spacing:2px;font-size:19px}.lp-rv p.s{color:#666;margin:6px 0 24px}
@@ -38,8 +38,8 @@ const CSS = `<style id="lp-home">
 #req textarea{min-height:84px;resize:vertical}
 #req button.go{margin-top:16px;width:100%;border:0;cursor:pointer;background:#ff6310;color:#fff;font-weight:700;font-size:18px;border-radius:999px;min-height:50px}#req button.go:disabled{opacity:.6}
 #req .msg{margin-top:12px;font-size:15px}#req .msg.ok{color:#1b6b2f;font-weight:600}#req .msg.err{color:#a32020}
-@media(min-width:860px){.lp-head .ph{display:inline}.lp-head img{width:170px}.lp-rv .g{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:859px){.lp-sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.lp-sticky .lp-btn{display:block;text-align:center}body{padding-bottom:72px}.lp-head .lp-btn{padding:10px 14px;font-size:14px}}
+@media(min-width:860px){.lp-head img{width:170px}.lp-head .ph{font-size:17px}.lp-rv .g{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:859px){.lp-sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.lp-sticky .lp-btn{display:block;text-align:center}body{padding-bottom:72px}.lp-head .lp-btn{padding:9px 12px;font-size:13px}.lp-head .in{padding:8px 12px;gap:6px}.lp-head img{width:92px}.lp-head .r{gap:8px}.lp-head .ph{font-size:13px}}
 </style>`;
 
 const BAR = `<div class="lp-bar"><a href="${MAPS}" target="_blank" rel="noopener">${ADDRESS}</a><a href="${TEL}">Call ${PHONE}</a></div>`;
