@@ -1,4 +1,4 @@
-import { REVIEWS, SCRIPT, emergencyLandingHtml } from "./landing-emergency.ts";
+import { REVIEWS, SCRIPT, VIDEO, emergencyLandingHtml } from "./landing-emergency.ts";
 
 /**
  * The Google Ads landing page is the real home page, rendered by the same code as the home page, with a few
@@ -18,6 +18,10 @@ const DESCRIPTION = "Tooth pain, a broken tooth or a dental problem in McLean or
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const CSS = `<style id="lp-home">
+.elementor-element-34be884 .elementor-background-video-container{display:none!important}
+.lp-vid{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1.2s;z-index:0;background:#000}.lp-vid.on{opacity:1}.lp-vid::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.lp-vid iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:0;pointer-events:none;max-width:none!important;max-height:none!important}
+.elementor-element-34be884>.e-con-inner>.elementor-element{position:relative;z-index:1}
 .elementor-element-8bbbf91{display:none!important}
 .lp-bar{background:#1a1a1a;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;text-align:center;padding:7px 12px}.lp-bar a{color:#fff;text-decoration:none;margin:0 8px}.elementor-element-34be884{background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)),url(/wp-content/uploads/2026/07/treatment-room-web.jpg) center/cover no-repeat!important}
 .lp-head{background:#fef8f3;border-bottom:1px solid #f0e6dc;font-family:Inter,system-ui,sans-serif}
@@ -40,7 +44,7 @@ const CSS = `<style id="lp-home">
 #req button.go{margin-top:16px;width:100%;border:0;cursor:pointer;background:#ff6310;color:#fff;font-weight:700;font-size:18px;border-radius:999px;min-height:50px}#req button.go:disabled{opacity:.6}
 #req .msg{margin-top:12px;font-size:15px}#req .msg.ok{color:#1b6b2f;font-weight:600}#req .msg.err{color:#a32020}
 @media(min-width:860px){.lp-head img{width:170px}.lp-head .ph{font-size:17px}.lp-rv .g{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:859px){.elementor-element-34be884 .elementor-background-video-container{display:none!important}.lp-bar a{display:block;margin:0}.lp-sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.lp-sticky .lp-btn{display:block;text-align:center}body{padding-bottom:72px}.lp-head .lp-btn{padding:9px 12px;font-size:13px}.lp-head .in{padding:8px 12px;gap:6px}.lp-head img{width:92px}.lp-head .r{gap:8px}.lp-head .ph{font-size:13px}}
+@media(max-width:859px){.lp-bar a{display:block;margin:0}.lp-sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.lp-sticky .lp-btn{display:block;text-align:center}body{padding-bottom:72px}.lp-head .lp-btn{padding:9px 12px;font-size:13px}.lp-head .in{padding:8px 12px;gap:6px}.lp-head img{width:92px}.lp-head .r{gap:8px}.lp-head .ph{font-size:13px}}
 </style>`;
 
 const BAR = `<div class="lp-bar"><a href="${MAPS}" target="_blank" rel="noopener">${ADDRESS}</a></div>`;
@@ -67,8 +71,12 @@ export function landingFromHome(home: string): string {
   h = h.replace("Designed for the life you’re meant to live.", `Call ${PHONE} and tell us what is going on. Our McLean office is near Tysons.`);
   // Every "Schedule Appointment" button opens the form pop-up.
   h = h.replace(/<a([^>]*?) href="\/appointment\/"/g, '<a$1 href="#request" data-open');
+  // The home page's background video, put in so it plays on phones too and never shows a black box or a play button.
+  h = h.replace('<div class="elementor-background-video-container">', '<div class="lp-vid" id="vid" data-id="bgo-jxA1cKY"></div><div class="elementor-background-video-container">');
+  // The technology photos only appear when a tab is picked: load them right away so none is missing on phones.
+  h = h.replace(/(<img[^>]*class="[^"]*vyr-image-switch[^"]*"[^>]*?)\sloading="lazy"/g, "$1").replace(/(<img[^>]*?)\sloading="lazy"([^>]*vyr-image-switch)/g, "$1$2");
   h = h.replace(/(<footer)/, `${REVIEWS_HTML}$1`);
   h = h.replace("</head>", `${CSS}</head>`);
-  h = h.replace(/<\/body>/, `${STICKY}${dialog()}<script async src="https://www.google.com/recaptcha/api.js"></script>${SCRIPT}</body>`);
+  h = h.replace(/<\/body>/, `${STICKY}${dialog()}${VIDEO.replace('v.className="vid on"','v.className="lp-vid on"').replace('v.appendChild(f)','function fit(){var W=Math.max(v.clientWidth,v.clientHeight*16/9);f.style.width=W+"px";f.style.height=W*9/16+"px"}fit();addEventListener("resize",fit);v.appendChild(f);fit()')}<script async src="https://www.google.com/recaptcha/api.js"></script>${SCRIPT}</body>`);
   return h;
 }
