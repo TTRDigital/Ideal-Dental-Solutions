@@ -43,7 +43,7 @@ const CSS = `<style id="lp-home">
 @media(max-width:859px){.elementor-element-34be884 .elementor-background-video-container{display:none!important}.lp-bar a{display:block;margin:0}.lp-sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.lp-sticky .lp-btn{display:block;text-align:center}body{padding-bottom:72px}.lp-head .lp-btn{padding:9px 12px;font-size:13px}.lp-head .in{padding:8px 12px;gap:6px}.lp-head img{width:92px}.lp-head .r{gap:8px}.lp-head .ph{font-size:13px}}
 </style>`;
 
-const BAR = `<div class="lp-bar"><a href="${MAPS}" target="_blank" rel="noopener">${ADDRESS}</a><a href="${TEL}">Call ${PHONE}</a></div>`;
+const BAR = `<div class="lp-bar"><a href="${MAPS}" target="_blank" rel="noopener">${ADDRESS}</a></div>`;
 const HEAD = `<div class="lp-head"><div class="in"><a href="/"><img src="${LOGO}" width="170" height="61" alt="Ideal Dental Solutions"></a><div class="r"><a class="ph" href="${TEL}">${PHONE}</a><a class="lp-btn" href="#request" data-open>Request help</a></div></div></div>`;
 const REVIEWS_HTML = `<section class="lp-rv"><h2>What patients say on Google</h2><div class="st" aria-hidden="true">★★★★★</div><p class="s">Real reviews from patients of Ideal Dental Solutions.</p><div class="g">${REVIEWS.map((r) => `<figure><div class="st" aria-label="5 stars">★★★★★</div><blockquote>“${esc(r.text)}”</blockquote><figcaption>${esc(r.who)}<small>Google review</small></figcaption></figure>`).join("")}</div></section>`;
 const STICKY = `<div class="lp-sticky"><a class="lp-btn" href="${TEL}">Call ${PHONE}</a></div>`;
