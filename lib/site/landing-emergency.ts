@@ -43,22 +43,23 @@ const CSS = `
 body{margin:0;font-family:"Urbanist",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.6;color:#333;background:#fff}
 a{color:#c94a06}img{max-width:100%;height:auto;display:block}
 .w{max-width:1100px;margin:0 auto;padding:0 20px}
-.top{background:#1a1a1a}
+.top{background:#fef8f3}
 .top .w{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px}
-.top img{width:150px}
+.top img{width:150px;height:auto}.top .r{display:flex;align-items:center;gap:16px}.top .ph{color:#1a1a1a;font-weight:700;text-decoration:none;font-size:17px;display:none}
 .call{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#ff6310;color:#fff;text-decoration:none;font-weight:700;border-radius:8px;padding:14px 22px;min-height:48px;font-size:18px}
 .call:hover{background:#c94a06}
-.call.alt{background:transparent;color:#fff;border:2px solid #fff}
+.call.alt{background:transparent;color:#fff;border:2px solid #fff;border-radius:999px}.call{border-radius:999px}
 .call.alt:hover{background:rgba(255,255,255,.14)}
 .top .call{padding:10px 14px;font-size:15px;min-height:44px;white-space:nowrap}
-.hero{position:relative;color:#fff;background:#1a1a1a url(${U}2026/07/treatment-room-web.jpg.webp) center 55%/cover no-repeat}
-.hero:before{content:"";position:absolute;inset:0;background:rgba(15,15,15,.66)}
-.hero .w{position:relative;padding-top:56px;padding-bottom:56px;display:grid;gap:32px;grid-template-columns:1fr}
-.hero h1{font-size:34px;line-height:1.12;font-weight:700;margin:0 0 16px}
-.hero p{font-size:19px;margin:0 0 24px;max-width:560px}
+.hero{position:relative;color:#fff;min-height:min(86vh,780px);display:flex;align-items:flex-end;overflow:hidden;background:#1a1a1a url(${U}2026/07/treatment-room-web.jpg.webp) center 55%/cover no-repeat}
+.hero .vid{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1.2s}.hero .vid.on{opacity:1}
+.hero .vid iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);transform:translate(-50%,-50%);border:0;pointer-events:none}
+.hero:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,rgba(20,14,18,.78),rgba(20,14,18,.18) 55%,rgba(20,14,18,.32))}
+.hero .w{position:relative;z-index:2;width:100%;padding-top:96px;padding-bottom:56px}
+.hero h1{font-size:36px;line-height:1.1;font-weight:600;margin:0 0 14px;max-width:760px}
+.hero p{font-size:19px;margin:0 0 26px;max-width:560px}
 .hero .row{display:flex;flex-wrap:wrap;gap:12px}
-.hero .hrs{margin-top:20px;font-size:15px;opacity:.92}
-.card{background:#fff;color:#333;border-radius:12px;padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.req{padding:56px 0;background:#fff}.card{background:#fff;color:#333;border-radius:16px;padding:28px;max-width:560px;margin:0 auto;border:1px solid #e7e4d8;box-shadow:0 10px 36px rgba(0,0,0,.08)}
 .card h2{margin:0 0 4px;font-size:22px;color:#1a1a1a}
 .card p.s{margin:0 0 16px;font-size:15px;color:#555}
 label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px;color:#1a1a1a}
@@ -78,10 +79,11 @@ h2.t{font-size:28px;line-height:1.2;margin:0 0 20px;color:#1a1a1a}.dark h2.t{col
 .band{text-align:center}.band p{max-width:560px;margin:0 auto 22px;font-size:19px}.band .row{justify-content:center;display:flex;flex-wrap:wrap;gap:12px}
 .foot{background:#111;color:#cfcdc4;font-size:14px;padding:26px 0}.foot a{color:#fff}
 .sticky{display:none}
-@media(min-width:860px){.hero .w{grid-template-columns:1.15fr 1fr;align-items:center;padding-top:72px;padding-bottom:72px}.hero h1{font-size:46px}.cards{grid-template-columns:repeat(3,1fr)}.who{grid-template-columns:240px 1fr}}
+@media(min-width:860px){.top .ph{display:inline}.hero .w{padding-bottom:72px}.hero h1{font-size:50px}.cards{grid-template-columns:repeat(3,1fr)}.who{grid-template-columns:240px 1fr}}
 @media(max-width:859px){.sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid #e7e4d8;padding:10px 16px}.sticky .call{width:100%}body{padding-bottom:72px}}
 `;
 
+const VIDEO = `<script>(function(){var v=document.getElementById("vid");if(!v||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;var id=v.getAttribute("data-id");function go(){var f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&controls=0&modestbranding=1&playsinline=1&rel=0&disablekb=1&iv_load_policy=3";f.setAttribute("allow","autoplay;encrypted-media");f.setAttribute("title","Ideal Dental Solutions");f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.onload=function(){setTimeout(function(){v.className="vid on"},700)};v.appendChild(f)}if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();</script>`;
 const SCRIPT = `<script>(function(){
 var f=document.getElementById("lp-form"),m=document.getElementById("lp-msg"),b=f.querySelector("button");
 function tok(){fetch("/api/form-token/",{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j&&j.token)f.querySelector("[name=ttr_ft]").value=j.token}).catch(function(){})}
@@ -102,13 +104,12 @@ export function emergencyLandingHtml(origin: string): string {
 <link rel="canonical" href="${origin}/emergency-dentist-mclean/"><link rel="icon" href="/favicon.ico">
 <link rel="preload" as="image" href="${U}2026/07/treatment-room-web.jpg.webp">
 <style>${CSS}</style></head><body>
-<header class="top"><div class="w"><img src="${U}2026/05/ids-logo-home.png.webp" width="150" height="48" alt="Ideal Dental Solutions"><a class="call" href="${TEL}">Call ${PHONE}</a></div></header>
-<section class="hero"><div class="w"><div>
+<header class="top"><div class="w"><img src="${U}2026/07/image__4_-removebg-preview-300x108.png.webp" width="150" height="54" alt="Ideal Dental Solutions"><div class="r"><a class="ph" href="${TEL}">${PHONE}</a><a class="call" href="${TEL}">Call now</a></div></div></header>
+<section class="hero"><div class="vid" id="vid" data-id="bgo-jxA1cKY"></div><div class="w">
 <h1>Tooth pain or a broken tooth in McLean? Call Ideal Dental Solutions.</h1>
 <p>Call ${PHONE} and tell us what is going on. Our McLean office is near Tysons.</p>
-<div class="row"><a class="call" href="${TEL}">Call ${PHONE}</a><a class="call alt" href="#request">Request an appointment</a></div>
-<div class="hrs">8280 Greensboro Drive, Unit 105, McLean, VA 22102</div></div>
-<div class="card" id="request"><h2>Request an appointment</h2><p class="s">Send us a few details and our team will call you back.</p>
+<div class="row"><a class="call" href="${TEL}">Call ${PHONE}</a><a class="call alt" href="#request">Request an appointment</a></div></div></section>
+<section class="req"><div class="w"><div class="card" id="request"><h2>Request an appointment</h2><p class="s">Send us a few details and our team will call you back.</p>
 <form id="lp-form" novalidate><input type="hidden" name="action" value="elementor_pro_forms_send_form"><input type="hidden" name="post_id" value="lp-emergency"><input type="hidden" name="form_id" value="emergency"><input type="hidden" name="referrer" value=""><input type="hidden" name="ttr_ft" value="">
 <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off"></div>
 <label for="n">Full name</label><input id="n" type="text" name="form_fields[Full Name]" autocomplete="name" required>
@@ -116,7 +117,7 @@ export function emergencyLandingHtml(origin: string): string {
 <label for="e">Email address</label><input id="e" type="email" name="form_fields[Email Address]" autocomplete="email">
 <label for="c">What is going on?</label><textarea id="c" name="form_fields[Comments]"></textarea>
 <div class="g-recaptcha" data-sitekey="${RECAPTCHA_SITE_KEY}" style="margin-top:12px"></div>
-<button type="submit">Send my request</button><div id="lp-msg" class="msg" role="status" aria-live="polite"></div></form></div></div></section>
+<button type="submit">Send my request</button><div id="lp-msg" class="msg" role="status" aria-live="polite"></div></form></div></section>
 <section class="sec cream"><div class="w"><h2 class="t">What is bothering you?</h2><div class="cards">${CARDS.map((c) => `<a href="${c.href}"><b>${esc(c.title)}</b>${esc(c.line)}</a>`).join("")}</div>
 <p style="margin:20px 0 0">Not sure which one it is? <a href="${TEL}">Call ${PHONE}</a> and tell us.</p></div></section>
 <section class="sec"><div class="w who"><img src="${U}2026/05/img-2364234-269x300.png.webp" width="269" height="300" alt="Dr. Mehdi S. Adili, DDS, Prosthodontist at Ideal Dental Solutions" loading="lazy"><div><h2 class="t" style="margin-bottom:8px">Dr. Mehdi S. Adili, DDS</h2><p style="margin:0 0 8px;font-weight:700">Prosthodontist at Ideal Dental Solutions</p><p style="margin:0">Dr. Adili, our principal dentist, received his DDS from Georgetown University and completed advanced training in TMJ disorders and restorative treatments. With over 20 years of clinical experience and a specialization in prosthodontics, he excels in transforming challenging cosmetic problems into beautiful smiles.</p></div></div></section>
@@ -126,6 +127,7 @@ export function emergencyLandingHtml(origin: string): string {
 <div class="sticky"><a class="call" href="${TEL}">Call ${PHONE}</a></div>
 <script type="application/ld+json">${faqLd}</script>
 <script async src="https://www.google.com/recaptcha/api.js"></script>
+${VIDEO}
 ${SCRIPT}
 </body></html>`;
 }
