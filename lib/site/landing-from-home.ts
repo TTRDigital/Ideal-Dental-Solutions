@@ -67,7 +67,7 @@ export function landingFromHome(home: string): string {
   h = h.replace(/<header id="header"[\s\S]*?<\/header>/, "");
   h = h.replace(/(<main id="main")/, `${BAR}${HEAD}$1`);
   // Hero words.
-  h = h.replace(/(<h1 class="elementor-heading-title[^"]*">)The Art of Exceptional Smiles(<\/h1>)/, "$1Tooth pain or a broken tooth in McLean? Call Ideal Dental Solutions.$2");
+  h = h.replace(/(<h1 class="elementor-heading-title[^"]*">)The Art of Exceptional Smiles(<\/h1>)/, "$1Tooth pain or a broken tooth?$2");
   h = h.replace("Designed for the life you’re meant to live.", `Call ${PHONE} and tell us what is going on. Our McLean office is near Tysons.`);
   // Every "Schedule Appointment" button opens the form pop-up.
   h = h.replace(/<a([^>]*?) href="\/appointment\/"/g, '<a$1 href="#request" data-open');

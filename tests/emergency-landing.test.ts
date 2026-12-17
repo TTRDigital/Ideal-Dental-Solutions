@@ -11,7 +11,7 @@ test("home page becomes the landing page", () => {
   assert.doesNotMatch(h, /<nav>menu/);
   assert.match(h, /8280 Greensboro Drive, Unit 105, McLean, VA 22102/);
   assert.match(h, /href="tel:\+17034420442"/);
-  assert.match(h, /Tooth pain or a broken tooth in McLean\?/);
+  assert.match(h, /Tooth pain or a broken tooth\?/);
   assert.match(h, /href="#request" data-open/);
   assert.doesNotMatch(h, /href="\/appointment\/"/);
   assert.match(h, /<dialog id="req"/);
