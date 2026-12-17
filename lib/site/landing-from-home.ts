@@ -105,6 +105,22 @@ function dialog(): string {
   return emergencyLandingHtml("").match(/<dialog id="req"[\s\S]*?<\/dialog>/)?.[0] ?? "";
 }
 
+/** Puts html right after the "Before and After Photos" section (the container with that heading); before the footer if it can't be found. */
+function insertAfterBeforeAfter(h: string, html: string): string {
+  const heading = h.indexOf("Before and After Photos");
+  const start = heading < 0 ? -1 : h.lastIndexOf('<div class="elementor-element', h.lastIndexOf("e-parent", heading));
+  if (start >= 0) {
+    const re = /<div\b|<\/div>/g;
+    re.lastIndex = start;
+    let depth = 0, m: RegExpExecArray | null;
+    while ((m = re.exec(h))) {
+      depth += m[0] === "</div>" ? -1 : 1;
+      if (depth === 0) return h.slice(0, re.lastIndex) + html + h.slice(re.lastIndex);
+    }
+  }
+  return h.replace(/(<footer)/, `${html}$1`);
+}
+
 export function landingFromHome(home: string): string {
   let h = home;
   h = h.replace(/<meta name="robots"[^>]*>/i, '<meta name="robots" content="noindex, nofollow" />');
@@ -123,7 +139,7 @@ export function landingFromHome(home: string): string {
   h = h.replace('<div class="elementor-background-video-container">', '<div class="lp-vid" id="vid" data-id="bgo-jxA1cKY"></div><div class="elementor-background-video-container">');
   // The technology photos only appear when a tab is picked: load them right away so none is missing on phones.
   h = h.replace(/(<img[^>]*class="[^"]*vyr-image-switch[^"]*"[^>]*?)\sloading="lazy"/g, "$1").replace(/(<img[^>]*?)\sloading="lazy"([^>]*vyr-image-switch)/g, "$1$2");
-  h = h.replace(/(<footer)/, `${REVIEWS_HTML}$1`);
+  h = insertAfterBeforeAfter(h, REVIEWS_HTML);
   h = h.replace("</head>", `${CSS}</head>`);
   h = h.replace(/<\/body>/, `${STICKY}${dialog()}${REVIEWS_JS}${VIDEO.replace('v.className="vid on"','v.className="lp-vid on"').replace('v.appendChild(f)','function fit(){var W=Math.max(v.clientWidth,v.clientHeight*16/9);f.style.width=W+"px";f.style.height=W*9/16+"px"}fit();addEventListener("resize",fit);v.appendChild(f);fit()')}<script async src="https://www.google.com/recaptcha/api.js"></script>${SCRIPT}</body>`);
   return h;
