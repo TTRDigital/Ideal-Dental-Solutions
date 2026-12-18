@@ -30,3 +30,10 @@ test("reviews come right after the before and after section", () => {
   const ba = h.indexOf("Before and After Photos"), rv = h.indexOf('class="lp-rv"'), next = h.indexOf('data-id="y"');
   assert.ok(ba > 0 && rv > ba && next > rv);
 });
+
+test("landing page: logo, address, phone and button stay fixed at the top while scrolling", () => {
+  const h = landingFromHome(HOME);
+  assert.match(h, /\.lp-top\{position:fixed;top:0;left:0;right:0/);
+  assert.match(h, /<div class="lp-top" id="lp-top"><div class="lp-bar">/);
+  assert.match(h, /id="lp-sp"/);
+});
