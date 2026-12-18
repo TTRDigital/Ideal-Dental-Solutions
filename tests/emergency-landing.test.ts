@@ -38,4 +38,10 @@ test("the emergency dentist version has its own headline and title", async () =>
   assert.match(h, /<title>Emergency Dentist in McLean, VA/);
   assert.match(h, /noindex, nofollow/);
   assert.doesNotMatch(h, /same-day|same day|24\/7|walk-in|insurance|financing|guarantee|painless|Arlington/i);
+
+test("landing page: logo, address, phone and button stay fixed at the top while scrolling", () => {
+  const h = landingFromHome(HOME);
+  assert.match(h, /\.lp-top\{position:fixed;top:0;left:0;right:0/);
+  assert.match(h, /<div class="lp-top" id="lp-top"><div class="lp-bar">/);
+  assert.match(h, /id="lp-sp"/);
 });
