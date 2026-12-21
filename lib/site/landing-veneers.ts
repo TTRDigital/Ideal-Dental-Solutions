@@ -72,7 +72,57 @@ export const VENEERS_CSS = `
 @media(min-width:860px){.gr{padding:34px 28px}.gr .arr{display:block}.gr figure{flex:0 0 calc(25% - 11px)}}
 `;
 
-export function veneersLandingHtml(origin: string, v: VeneersVariant = VENEERS_VARIANT): string {
+export type VeneersLook = "dark" | "light" | "photo";
+
+const LOOK_CSS = `
+.lite .v4h{background:#fef8f3;color:#1a1a1a;clip-path:none;padding:44px 0 50px}.lite .v4h .sub{color:#444!important}.lite .v4h .btn.alt{background:#fff;color:#1a1a1a;border:2px solid #1a1a1a}
+.lite .v4vid{box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.phero{position:relative;overflow:hidden;color:#fff;background:#222;height:min(86vh,720px);min-height:520px}.phero .strack{display:flex;height:100%;transition:transform .5s ease}.phero .slide{flex:0 0 100%;height:100%}.phero .slide img{display:block;width:100%;height:100%;object-fit:cover}
+.phero .ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(15,10,12,.82),rgba(15,10,12,.35));display:flex;align-items:flex-end}.phero .ov .w{padding-bottom:54px}.phero h1{font-size:34px;line-height:1.12;font-weight:700;margin:0 0 16px;max-width:760px}.phero h1 em{font-style:normal;color:#ff7a1a}.phero .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+@media(min-width:860px){.phero h1{font-size:50px}}
+`;
+
+function section(html: string, startMarker: string): { start: number; end: number } {
+  const start = html.indexOf(startMarker);
+  const end = start < 0 ? -1 : html.indexOf("</section>", start) + "</section>".length;
+  return { start, end };
+}
+
+/** Rearranges the finished v4 page into another look: the same words, photos and form. */
+function applyLook(html: string, look: VeneersLook, v: VeneersVariant, open: (l: string, c?: string) => string): string {
+  if (look === "dark") return html;
+  let out = html.replace("</style>", `${LOOK_CSS}</style>`);
+  const hero = section(out, '<section class="v4h">');
+  const rev = section(out, '<section class="sec c"><div class="w"><h2 class="t" style="font-size:34px">See Why');
+  const ba = section(out, '<section class="sec c"><div class="w ba ba3">');
+  if (hero.start < 0 || rev.start < 0 || ba.start < 0) return html;
+  const revHtml = out.slice(rev.start, rev.end);
+  out = out.slice(0, rev.start) + out.slice(rev.end);
+  const insertAt = section(out, '<section class="sec c"><div class="w ba ba3">').start;
+  out = out.slice(0, insertAt) + revHtml + "\n" + out.slice(insertAt);
+  if (look === "light") {
+    out = out.replace("<body>", '<body class="lite">').replace(/<p style="font-size:19px;margin:0 0 20px;color:#ddd;max-width:520px">/, '<p class="sub" style="font-size:19px;margin:0 0 20px;max-width:520px">');
+    return out;
+  }
+  // "photo": the sliding office photos become the top of the page with the headline over them.
+  const slides = section(out, '<section class="slides"');
+  const slidesHtml = out.slice(slides.start, slides.end);
+  const track = slidesHtml.match(/<div class="strack">[\s\S]*?<\/div><\/div>(?=\s*<div class="sover">)/)?.[0] ?? "";
+  if (!track) return html;
+  const sub = v.sub ? `<p style="font-size:19px;margin:0 0 18px;max-width:560px">${esc(v.sub)}</p>` : "";
+  const newHero = `<section class="phero" id="slides" aria-label="Photos of our McLean office">${track}<div class="ov"><div class="w"><h1>${v.h1}</h1>${sub}<div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div></div></section>`;
+  const h2 = section(out, '<section class="v4h">');
+  out = out.slice(0, h2.start) + newHero + out.slice(h2.end);
+  const s2 = section(out, '<section class="slides"');
+  out = out.slice(0, s2.start) + out.slice(s2.end);
+  return out;
+}
+
+export function veneersLandingHtml(origin: string, v: VeneersVariant = VENEERS_VARIANT, look: VeneersLook = "dark"): string {
+  return applyLook(buildVeneers(origin, v), look, v, (l, c = "btn") => `<button type="button" class="${c}" data-open>${l}</button>`);
+}
+
+function buildVeneers(origin: string, v: VeneersVariant): string {
   const TITLE = v.title, DESCRIPTION = v.description, steps = v.steps ?? STEPS;
   const open = (label: string, cls = "btn") => `<button type="button" class="${cls}" data-open>${label}</button>`;
   const dialog = emergencyLandingHtml(origin).match(/<dialog id="req"[\s\S]*?<\/dialog>/)?.[0] ?? "";
