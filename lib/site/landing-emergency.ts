@@ -51,7 +51,7 @@ export const STEPS: [string, string][] = [
   ["3. Feel the Difference", "Our relationship doesn't end when you leave the chair. From ongoing care to routine visits, Ideal Dental Solutions is your partner in keeping that smile for life."],
 ];
 
-const FAQ: [string, string][] = [
+export const FAQ: [string, string][] = [
   ["What should I do first?", `Call us at ${PHONE} and tell us what is going on. We will tell you the next step.`],
   ["Where is the office?", `${ADDRESS}, close to Tysons.`],
   ["What are your opening hours?", "Monday to Thursday 9am to 5pm, Friday 8:30am to 3pm, and every other Saturday 8am to 2pm. We are closed on Sundays."],
