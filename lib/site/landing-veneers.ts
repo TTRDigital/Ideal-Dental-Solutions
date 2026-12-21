@@ -30,6 +30,20 @@ export const VENEERS_CSS = `
 .loc{display:grid;gap:22px;text-align:left}.loc iframe{width:100%;height:320px;border:0;border-radius:14px}
 .loc table{width:100%;max-width:420px}.loc td{padding:3px 0}
 @media(min-width:860px){.v4h{padding:60px 0 120px}.v4h .w{grid-template-columns:1.1fr .9fr}.v4h h1{font-size:50px}.nums{grid-template-columns:repeat(3,1fr)}.craft,.dr{grid-template-columns:1fr 1fr;gap:48px}.dr{grid-template-columns:.8fr 1.2fr}.orange3{grid-template-columns:repeat(3,1fr)}.loc{grid-template-columns:1.4fr 1fr}}
+
+.gr{background:#fff3ec;border-radius:28px;padding:22px 16px;max-width:1180px;margin:0 auto}
+.gr .hd{background:#fff;border-radius:20px;padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.gr .gl{font:700 24px/1 Arial,sans-serif;letter-spacing:-.5px}.gr .gl span:nth-child(1){color:#4285f4}.gr .gl span:nth-child(2){color:#ea4335}.gr .gl span:nth-child(3){color:#fbbc04}.gr .gl span:nth-child(4){color:#4285f4}.gr .gl span:nth-child(5){color:#34a853}.gr .gl span:nth-child(6){color:#ea4335}
+.gr .gl small{font:700 18px Georgia,serif;color:#111;letter-spacing:0;margin-left:6px}.gr .sub{color:#555;font-size:14px;margin-top:6px}.gr .st5{color:#fbbc04;letter-spacing:2px;font-size:20px}
+.gr .btn{padding:11px 20px;font-size:15px;min-height:44px}
+.gr .wrap{position:relative;margin-top:16px}.gr .track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 2px 8px;text-align:left}.gr .track::-webkit-scrollbar{display:none}
+.gr figure{margin:0;flex:0 0 min(300px,84%);scroll-snap-align:start;background:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column}
+.gr .top2{display:flex;align-items:center;gap:10px;margin-bottom:8px}.gr .av{width:40px;height:40px;border-radius:50%;color:#fff;font:600 18px/40px Arial,sans-serif;text-align:center;flex:none}
+.gr .nm{font:700 15px Georgia,serif;color:#111}.gr .nm small{display:block;font:400 12px Arial,sans-serif;color:#777;margin-top:2px}
+.gr blockquote{margin:6px 0 0;font:400 14.5px/1.55 Georgia,serif;color:#333;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.gr figure.open blockquote{display:block}.gr .more{align-self:flex-start;margin-top:6px;border:0;background:none;color:#777;font:400 13px Georgia,serif;cursor:pointer;padding:0}
+.gr .arr{position:absolute;top:44%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:#8a8a8a;color:#fff;font-size:20px;cursor:pointer;display:none;z-index:2}.gr .arr.r{right:-6px}.gr .arr.l{left:-6px}
+@media(min-width:860px){.gr{padding:34px 28px}.gr .arr{display:block}.gr figure{flex:0 0 calc(25% - 11px)}}
 `;
 
 export function veneersLandingHtml(origin: string): string {
@@ -55,8 +69,8 @@ ${CARDS.map((c) => `<div class="li"><b>${esc(c.title)}</b><span>${esc(c.line)}</
 <section class="sec"><div class="w dr"><img src="${U}2026/05/img-2364234.png.webp" width="710" height="791" alt="Dr. Mehdi S. Adili, DDS, Prosthodontist" loading="lazy"><div><span class="eyebrow">Meet your dentist</span><h2 class="t" style="text-align:left">Dr. Mehdi S. Adili, DDS</h2>
 <p style="margin:0 0 8px;font-weight:700">Prosthodontist at Ideal Dental Solutions</p><p style="margin:0">Dr. Adili, our principal dentist, received his DDS from Georgetown University and completed advanced training in TMJ disorders and restorative treatments. With over 20 years of clinical experience and a specialization in prosthodontics, he excels in transforming challenging cosmetic problems into beautiful smiles.</p>
 <div class="orange3"><div>Specialization in prosthodontics</div><div>DDS from Georgetown University</div><div>Over 20 years of clinical experience</div></div></div></div></section>
-<section class="sec cream c"><div class="w"><h2 class="t">See Why Northern Virginia Loves Us</h2><p class="stars" aria-label="5 stars">★★★★★</p><p class="lead">Real Google reviews from patients of Ideal Dental Solutions.</p>
-<div class="rv">${REVIEWS.map((r) => `<figure><div class="stars" aria-label="5 stars">★★★★★</div><blockquote>“${esc(r.text)}”</blockquote><figcaption>${esc(r.who)}<small>Google review</small></figcaption></figure>`).join("")}</div></div></section>
+<section class="sec c"><div class="w"><h2 class="t" style="font-size:34px">See Why Northern Virginia Loves Us</h2><div class="gr"><div class="hd"><div><div class="gl" aria-label="Google"><span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span><small>Reviews</small></div><div class="sub"><span class="st5" aria-hidden="true">★★★★★</span> Real reviews from patients</div></div><a class="btn" href="${MAPS}" target="_blank" rel="noopener">See us on Google</a></div>
+<div class="wrap"><button class="arr l" type="button" aria-label="Previous reviews">&#8249;</button><div class="track">${REVIEWS.map((r, i) => `<figure><div class="top2"><div class="av" style="background:${["#8d6e63","#5c6bc0","#26a69a","#7e57c2","#ef6c00","#42a5f5"][i % 6]}">${esc(r.who.charAt(0))}</div><div class="nm">${esc(r.who)}<small>Google review</small></div></div><div class="st5" aria-label="5 stars">★★★★★</div><blockquote>${esc(r.text)}</blockquote><button class="more" type="button">Read more</button></figure>`).join("")}</div><button class="arr r" type="button" aria-label="Next reviews">&#8250;</button></div></div></div></section>
 <section class="sec"><div class="w"><h2 class="t c">Convenient Location</h2><div class="loc"><iframe src="${MAP_EMBED}" title="Map of Ideal Dental Solutions" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><div>
 <p style="margin:0 0 6px"><strong>Ideal Dental Solutions</strong></p><p style="margin:0 0 6px"><a href="${MAPS}" target="_blank" rel="noopener">${ADDRESS}</a></p><p style="margin:0 0 14px"><a href="${TEL}">${PHONE}</a></p>
 <table>${HOURS.map(([a, h]) => `<tr><td>${esc(a)}</td><td>${esc(h)}</td></tr>`).join("")}</table><p class="row" style="margin:18px 0 0;display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Request an appointment", "btn line")}</p></div></div></div></section>
@@ -67,5 +81,6 @@ ${dialog}
 <script type="application/ld+json">${faqLd}</script>
 <script async src="https://www.google.com/recaptcha/api.js"></script>
 ${SCRIPT}
+<script>(function(){var g=document.querySelector(".gr");if(!g)return;var t=g.querySelector(".track");g.querySelectorAll(".arr").forEach(function(b){b.addEventListener("click",function(){t.scrollBy({left:(b.classList.contains("r")?1:-1)*t.clientWidth*.8,behavior:"smooth"})})});g.querySelectorAll("figure").forEach(function(f){var q=f.querySelector("blockquote"),m=f.querySelector(".more");if(q.scrollHeight<=q.clientHeight+2){m.style.display="none";return}m.addEventListener("click",function(){var o=f.classList.toggle("open");m.textContent=o?"Show less":"Read more"})})})();</script>
 </body></html>`;
 }
