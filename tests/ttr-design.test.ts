@@ -113,8 +113,8 @@ test("home page (TTR-4469): added sections show at the end with the front desk p
   assert.equal(count(renderAt(drafts, "/services/cosmetic-dentistry/dental-bonding/"), /ttr-sec ttr-dark ttr-cta/g), 1);
 });
 
-test("home page technology photos are capped at 620px, only where the technology section is", () => {
+test("home page technology photos share one square frame, only where the technology section is", () => {
   const home = renderAt(seed, "/");
-  assert.match(home, /<style id="tech-photos">[^<]*vyr-image-wrapper\{position:relative;max-width:620px\}[^<]*max-height:620px/);
+  assert.match(home, /<style id="tech-photos">[^<]*vyr-image-wrapper\{position:relative;width:100%;max-width:620px;aspect-ratio:4\/5\}[^<]*object-fit:contain/);
   assert.doesNotMatch(renderAt(seed, "/services/cosmetic-dentistry/dental-bonding/"), /id="tech-photos"/);
 });

@@ -10,17 +10,17 @@
  * request, and any claim about results. Standalone (no menu to leave by), noindex, and not in the sitemap.
  */
 
-const PHONE = "(703) 442-0442";
-const TEL = "tel:+17034420442";
-const ADDRESS = "8280 Greensboro Drive, Unit 105, McLean, VA 22102";
-const MAPS = "https://www.google.com/maps/search/?api=1&query=Ideal+Dental+Solutions+8280+Greensboro+Drive+Unit+105+McLean+VA+22102";
-const U = "/wp-content/uploads/";
+export const PHONE = "(703) 442-0442";
+export const TEL = "tel:+17034420442";
+export const ADDRESS = "8280 Greensboro Drive, Unit 105, McLean, VA 22102";
+export const MAPS = "https://www.google.com/maps/search/?api=1&query=Ideal+Dental+Solutions+8280+Greensboro+Drive+Unit+105+McLean+VA+22102";
+export const U = "/wp-content/uploads/";
 const VIDEO_ID = "bgo-jxA1cKY";   // the home page's background video
-const RECAPTCHA_SITE_KEY = "6Le8tSguAAAAAEPtlyu5mntgQIQD43g-H92mgeZW";
+export const RECAPTCHA_SITE_KEY = "6Le8tSguAAAAAEPtlyu5mntgQIQD43g-H92mgeZW";
 const TITLE = "Tooth Pain or a Broken Tooth in McLean, VA | Ideal Dental Solutions";
 const DESCRIPTION = "Tooth pain, a broken tooth or a dental problem in McLean or Tysons? Call Ideal Dental Solutions at (703) 442-0442 or request an appointment online.";
 
-const HOURS: [string, string][] = [
+export const HOURS: [string, string][] = [
   ["Monday to Thursday", "9am – 5pm"],
   ["Friday", "8:30am – 3pm"],
   ["Every other Saturday", "8am – 2pm"],
@@ -28,14 +28,14 @@ const HOURS: [string, string][] = [
 ];
 
 /** The home page's three cards, its words and photos. */
-const CARDS: { title: string; line: string; photo: string; alt: string }[] = [
+export const CARDS: { title: string; line: string; photo: string; alt: string }[] = [
   { title: "Dentistry as Artistry", line: "Dr. Adili treats every smile like a custom project. The result isn't just a better smile, it's one that actually looks like you.", photo: `${U}2026/08/ideal-before-after-flipped.png.webp`, alt: "A close-up of a smile before and after treatment" },
   { title: "Built to Last", line: "We use the best materials available because your smile should still look great years from now, not just on the day you leave.", photo: `${U}2026/07/Edited93-web.jpg.webp`, alt: "A dental lab technician shaping a restoration by hand" },
   { title: "One of a Kind", line: "Every smile Dr. Adili creates is built around the person in the chair. No templates, no shortcuts, just work we're proud of.", photo: `${U}2026/05/8dc0a8ce-a9b3-4e4a-bd09-18ca643740b6-scaled.png.webp`, alt: "Dr. Adili showing a patient her scan on the screen" },
 ];
 
 /** The home page's before and after photos (the practice's own, already on the site). */
-const BA = [21, 20, 19, 18, 17, 16, 15, 13, 12, 11].map((n) => ({ src: `${U}2026/07/ba-${n}.png.webp`, alt: `Before and after photo of a patient's smile, case ${n}` }));
+export const BA = [21, 20, 19, 18, 17, 16, 15, 13, 12, 11].map((n) => ({ src: `${U}2026/07/ba-${n}.png.webp`, alt: `Before and after photo of a patient's smile, case ${n}` }));
 
 /** Real Google reviews of the practice, word for word (TTR OS, Business Profile). First name and last initial only. */
 export const REVIEWS: { who: string; text: string }[] = [
@@ -45,7 +45,7 @@ export const REVIEWS: { who: string; text: string }[] = [
   { who: "Karin D.", text: "I love the entire team receptionist are friendly. Clean and comfortable atmosphere. Highly recommend" },
 ];
 
-const STEPS: [string, string][] = [
+export const STEPS: [string, string][] = [
   ["1. Book Your Consultation", "Every great smile starts with a conversation. Dr. Adili takes the time to understand what you want and maps out exactly how to get you there."],
   ["2. Transform Your Smile", "Your smile should look like yours, just better. At Ideal Dental Solutions, every restoration is crafted to blend seamlessly, so no one can tell the difference except you."],
   ["3. Feel the Difference", "Our relationship doesn't end when you leave the chair. From ongoing care to routine visits, Ideal Dental Solutions is your partner in keeping that smile for life."],
@@ -58,9 +58,9 @@ const FAQ: [string, string][] = [
   ["Can I ask for an appointment online?", "Yes. Use the Request an appointment button on this page and our team will call you back, or call us directly."],
 ];
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const CSS = `
+export const CSS = `
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font-family:"Urbanist",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.6;color:#333;background:#fff}
 a{color:#c94a06}img{max-width:100%;height:auto;display:block}button{font:inherit}
