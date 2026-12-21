@@ -65,7 +65,7 @@ const CSS = `<style id="lp-home">
 .lp-vid iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:0;pointer-events:none;max-width:none!important;max-height:none!important}
 .elementor-element-34be884>.e-con-inner>.elementor-element{position:relative;z-index:1}
 section.ttr-split-sec,section.ttr-cta{display:none!important}
-.lp-bar{background:#1a1a1a;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;text-align:center;padding:7px 12px}.lp-bar a{color:#fff;text-decoration:none;margin:0 8px}.elementor-element-34be884{background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)),url(/wp-content/uploads/2026/07/treatment-room-web.jpg) center/cover no-repeat!important}
+.lp-top{position:fixed;top:0;left:0;right:0;z-index:99990}.lp-sp{height:100px}.lp-bar{background:#1a1a1a;color:#fff;font:600 14px/1.4 Inter,system-ui,sans-serif;text-align:center;padding:7px 12px}.lp-bar a{color:#fff;text-decoration:none;margin:0 8px}.elementor-element-34be884{background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.4)),url(/wp-content/uploads/2026/07/treatment-room-web.jpg) center/cover no-repeat!important}
 .lp-head{background:#fef8f3;border-bottom:1px solid #f0e6dc;font-family:Inter,system-ui,sans-serif}
 .lp-head .in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lp-head img{width:130px;height:auto;display:block}.lp-head .r{display:flex;align-items:center;gap:14px}
@@ -128,17 +128,26 @@ function insertAfterBeforeAfter(h: string, html: string): string {
   return h.replace(/(<footer)/, `${html}$1`);
 }
 
-export function landingFromHome(home: string): string {
+export type LandingVariant = { title: string; description: string; headline: string };
+/** The second version, for people searching "emergency dentist" (Kia, Dec 17). Same page, its own title, description and headline. */
+export const EMERGENCY_DENTIST_VARIANT: LandingVariant = {
+  title: "Emergency Dentist in McLean, VA | Ideal Dental Solutions",
+  description: "Need an emergency dentist in McLean or Tysons? Call Ideal Dental Solutions at (703) 442-0442 and tell us what is going on, or request an appointment online.",
+  headline: "Need an emergency dentist?",
+};
+const FIRST_VARIANT: LandingVariant = { title: TITLE, description: DESCRIPTION, headline: "Tooth pain or a broken tooth?" };
+
+export function landingFromHome(home: string, variant: LandingVariant = FIRST_VARIANT): string {
   let h = home;
   h = h.replace(/<meta name="robots"[^>]*>/i, '<meta name="robots" content="noindex, nofollow" />');
   h = h.replace(/<link rel="canonical"[^>]*>\s*/i, "");
-  h = h.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(TITLE)}</title>`);
-  h = h.replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${esc(DESCRIPTION)}" />`);
+  h = h.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(variant.title)}</title>`);
+  h = h.replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${esc(variant.description)}" />`);
   // Menu out: the page's own header is replaced with the logo, phone and the request button.
   h = h.replace(/<header id="header"[\s\S]*?<\/header>/, "");
-  h = h.replace(/(<main id="main")/, `${BAR}${HEAD}$1`);
+  h = h.replace(/(<main id="main")/, `<div class="lp-top" id="lp-top">${BAR}${HEAD}</div><div class="lp-sp" id="lp-sp"></div><script>(function(){var t=document.getElementById('lp-top'),s=document.getElementById('lp-sp');function f(){if(t&&s)s.style.height=t.offsetHeight+'px'}f();addEventListener('resize',f);addEventListener('load',f);if(window.ResizeObserver&&t)new ResizeObserver(f).observe(t)})();</script>$1`);
   // Hero words.
-  h = h.replace(/(<h1 class="elementor-heading-title[^"]*">)The Art of Exceptional Smiles(<\/h1>)/, "$1Tooth pain or a broken tooth?$2");
+  h = h.replace(/(<h1 class="elementor-heading-title[^"]*">)The Art of Exceptional Smiles(<\/h1>)/, `$1${esc(variant.headline)}$2`);
   h = h.replace("Designed for the life you’re meant to live.", `Call ${PHONE} and tell us what is going on.`);
   // The practice's own credentials, under the hero line.
   h = h.replace(`Call ${PHONE} and tell us what is going on.</div>`, `$&<p class="lp-trust">${esc(TRUST)}</p>`);
