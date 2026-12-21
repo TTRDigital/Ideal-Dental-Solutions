@@ -53,6 +53,10 @@ export const VENEERS_CSS = `
 .tour{display:grid;gap:14px;margin-top:24px}.tour figure{margin:0;text-align:left}.tour img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:16px}.tour figcaption{margin-top:8px;font-weight:600;color:#1a1a1a}
 @media(min-width:860px){.tour{grid-template-columns:repeat(3,1fr);gap:18px}}
 
+.slides{position:relative;overflow:hidden;height:min(70vh,640px);min-height:380px;background:#222}.slides .strack{display:flex;height:100%;transition:transform .5s ease}.slides .slide{flex:0 0 100%;height:100%}.slides .slide img{display:block;width:100%;height:100%;object-fit:cover}
+.slides .sover{position:absolute;left:0;right:0;bottom:0;padding:70px 0 34px;background:linear-gradient(to top,rgba(20,14,18,.78),rgba(20,14,18,0));color:#fff;text-align:left}.slides .sover h2{font-size:28px;line-height:1.15;margin:0 0 10px;font-weight:600}.slides .sover p{margin:0 0 18px;max-width:640px;font-size:17px;line-height:1.55}
+@media(min-width:860px){.slides .sover h2{font-size:38px}}
+
 .gr{background:#fff3ec;border-radius:28px;padding:22px 16px;max-width:1180px;margin:0 auto}
 .gr .hd{background:#fff;border-radius:20px;padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;text-align:left}
 .gr .gl{font:700 24px/1 Arial,sans-serif;letter-spacing:-.5px}.gr .gl span:nth-child(1){color:#4285f4}.gr .gl span:nth-child(2){color:#ea4335}.gr .gl span:nth-child(3){color:#fbbc04}.gr .gl span:nth-child(4){color:#4285f4}.gr .gl span:nth-child(5){color:#34a853}.gr .gl span:nth-child(6){color:#ea4335}
@@ -85,11 +89,8 @@ export function veneersLandingHtml(origin: string, v: VeneersVariant = VENEERS_V
 <section class="sec c"><div class="w ba ba3"><h2 class="t">Before and After Photos</h2><p class="lead">Dr. Adili and the team at Ideal Dental Solutions are here to give you a smile you're genuinely proud of, done right the first time.</p>
 <div class="track">${BA.map((p) => `<img src="${p.src}" alt="${esc(p.alt)}" loading="lazy" width="540" height="540">`).join("")}</div>
 <div class="nav"><button type="button" data-dir="-1" aria-label="Previous photos">&#8249;</button><button type="button" data-dir="1" aria-label="Next photos">&#8250;</button></div></div></section>
-<section class="sec cream c"><div class="w"><h2 class="t">Take a Look Inside Our McLean Office</h2><p class="lead">Our office is near Tysons. Come see where your care happens.</p>
-<div class="tour"><figure><img src="${U}2026/07/office-lobby-web-768x579.jpg.webp" width="768" height="579" alt="The reception area at Ideal Dental Solutions in McLean" loading="lazy"><figcaption>Our reception area</figcaption></figure>
-<figure><img src="${U}2026/07/treatment-room-web.jpg.webp" width="900" height="675" alt="A treatment room at Ideal Dental Solutions in McLean" loading="lazy"><figcaption>A treatment room</figcaption></figure>
-<figure><img src="${U}2026/07/Edited385-web-1.jpg.webp" width="1200" height="800" alt="The Ideal Dental Solutions team in the reception area" loading="lazy"><figcaption>Our team</figcaption></figure></div>
-<p style="margin:26px 0 0">${open("Schedule a Consultation")}</p></div></section>
+<section class="slides" id="slides" aria-label="Photos of our McLean office"><div class="strack">${["office-lobby-web","office-interior-web","treatment-room-web","A7402212-web"].map((n, i) => `<div class="slide"><img src="${U}2026/07/${n}.jpg.webp" width="1600" height="1067" alt="${["The reception area","The office interior","A treatment room","Inside the Ideal Dental Solutions office"][i]} at Ideal Dental Solutions in McLean"${i ? ' loading="lazy"' : ""}></div>`).join("")}</div>
+<div class="sover"><div class="w"><h2>Revolutionizing Modern Dentistry</h2><p>Our mission is to enhance the oral health and well-being of our community through comprehensive, compassionate, and cutting-edge dental services.</p>${open("Schedule a Consultation", "btn")}</div></div></section>
 <section class="sec cream c"><div class="w"><span class="eyebrow">Process</span><h2 class="t">How it Works</h2><p class="lead">Three simple steps with Dr. Adili and the team.</p>
 <div class="nums">${steps.map(([t, x], i) => `<div><i>0${i + 1}</i><b>${esc(t.replace(/^\d+\.\s*/, ""))}</b><span>${esc(x)}</span></div>`).join("")}</div></div></section>
 <section class="sec cream"><div class="w craft"><img src="${CARDS[0].photo}" alt="${esc(CARDS[0].alt)}" loading="lazy"><div><h2 class="t" style="text-align:left">How We Craft Your Smile</h2>
@@ -110,6 +111,7 @@ ${dialog}
 <script async src="https://www.google.com/recaptcha/api.js"></script>
 ${SCRIPT}
 <script>(function(){var v=document.getElementById("v4vid");if(!v||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;var id=v.getAttribute("data-id");function go(){var f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&controls=0&modestbranding=1&playsinline=1&rel=0&disablekb=1&iv_load_policy=3";f.setAttribute("allow","autoplay;encrypted-media");f.setAttribute("title","Ideal Dental Solutions");f.setAttribute("aria-hidden","true");f.tabIndex=-1;function fit(){var W=Math.max(v.clientWidth,v.clientHeight*16/9);f.style.width=W+"px";f.style.height=(W*9/16)+"px"}fit();addEventListener("resize",fit);f.onload=function(){setTimeout(function(){v.className+=" on"},700)};v.appendChild(f)}if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();</script>
+<script>(function(){var s=document.getElementById("slides");if(!s)return;var t=s.querySelector(".strack"),n=t.children.length,i=0;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;setInterval(function(){i=(i+1)%n;t.style.transform="translateX(-"+(i*100)+"%)"},3500)})();</script>
 <script>(function(){var g=document.querySelector(".gr");if(!g)return;var t=g.querySelector(".track");g.querySelectorAll(".arr").forEach(function(b){b.addEventListener("click",function(){t.scrollBy({left:(b.classList.contains("r")?1:-1)*t.clientWidth*.8,behavior:"smooth"})})});g.querySelectorAll("figure").forEach(function(f){var q=f.querySelector("blockquote"),m=f.querySelector(".more");if(q.scrollHeight<=q.clientHeight+2){m.style.display="none";return}m.addEventListener("click",function(){var o=f.classList.toggle("open");m.textContent=o?"Show less":"Read more"})})})();</script>
 </body></html>`;
 }
