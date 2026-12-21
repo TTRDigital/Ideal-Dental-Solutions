@@ -48,6 +48,11 @@ export const VENEERS_CSS = `
 .ba3 .nav{position:absolute;left:0;right:0;top:55%;display:flex;justify-content:space-between;padding:0 28px;pointer-events:none;margin:0}.ba3 .nav button{pointer-events:auto;width:44px;height:44px;border:0;background:none;color:#fff;font-size:44px;line-height:1;cursor:pointer;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 @media(min-width:860px){.ba3 .track img{flex:0 0 calc(33.333% - 11px);width:calc(33.333% - 11px)}}
 
+.v4vid{position:relative;border-radius:18px;overflow:hidden;max-width:560px;margin:0 auto;aspect-ratio:4/3;background:#222 url(${U}2026/07/treatment-room-web.jpg.webp) center/cover no-repeat;box-shadow:0 12px 40px rgba(0,0,0,.5);width:100%}
+.v4vid iframe{position:absolute;top:50%;left:50%;border:0;pointer-events:none;transform:translate(-50%,-50%);opacity:0;transition:opacity 1s}.v4vid.on iframe{opacity:1}
+.tour{display:grid;gap:14px;margin-top:24px}.tour figure{margin:0;text-align:left}.tour img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:16px}.tour figcaption{margin-top:8px;font-weight:600;color:#1a1a1a}
+@media(min-width:860px){.tour{grid-template-columns:repeat(3,1fr);gap:18px}}
+
 .gr{background:#fff3ec;border-radius:28px;padding:22px 16px;max-width:1180px;margin:0 auto}
 .gr .hd{background:#fff;border-radius:20px;padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;text-align:left}
 .gr .gl{font:700 24px/1 Arial,sans-serif;letter-spacing:-.5px}.gr .gl span:nth-child(1){color:#4285f4}.gr .gl span:nth-child(2){color:#ea4335}.gr .gl span:nth-child(3){color:#fbbc04}.gr .gl span:nth-child(4){color:#4285f4}.gr .gl span:nth-child(5){color:#34a853}.gr .gl span:nth-child(6){color:#ea4335}
@@ -71,15 +76,20 @@ export function veneersLandingHtml(origin: string, v: VeneersVariant = VENEERS_V
   const faqLd = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
   return `<!DOCTYPE html><html lang="en-US"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(TITLE)}</title><meta name="description" content="${esc(DESCRIPTION)}"><meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="/favicon.ico"><link rel="preload" as="image" href="${U}2026/05/img-2364234.png.webp">
+<link rel="icon" href="/favicon.ico"><link rel="preload" as="image" href="${U}2026/07/treatment-room-web.jpg.webp">
 <style>${CSS}${VENEERS_CSS}</style></head><body>
 <header class="top v4top"><div class="w"><img src="${U}2026/07/image__4_-removebg-preview-300x108.png.webp" width="150" height="54" alt="Ideal Dental Solutions"><div class="r"><a class="ph" href="${TEL}">${PHONE}</a><a class="btn" href="${TEL}">Call ${PHONE}</a></div></div></header>
 <section class="v4h"><div class="w"><div><h1>${v.h1}</h1>${v.sub ? `<p style="font-size:19px;margin:0 0 20px;color:#ddd;max-width:520px">${esc(v.sub)}</p>` : ""}
 <div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div>
-<div class="ph"><img src="${U}2026/05/img-2364234.png.webp" width="710" height="791" alt="Dr. Mehdi S. Adili, DDS, Prosthodontist at Ideal Dental Solutions"></div></div></section>
+<div class="v4vid" id="v4vid" data-id="bgo-jxA1cKY" role="img" aria-label="A look inside Ideal Dental Solutions"></div></div></div></section>
 <section class="sec c"><div class="w ba ba3"><h2 class="t">Before and After Photos</h2><p class="lead">Dr. Adili and the team at Ideal Dental Solutions are here to give you a smile you're genuinely proud of, done right the first time.</p>
 <div class="track">${BA.map((p) => `<img src="${p.src}" alt="${esc(p.alt)}" loading="lazy" width="540" height="540">`).join("")}</div>
 <div class="nav"><button type="button" data-dir="-1" aria-label="Previous photos">&#8249;</button><button type="button" data-dir="1" aria-label="Next photos">&#8250;</button></div></div></section>
+<section class="sec cream c"><div class="w"><h2 class="t">Take a Look Inside Our McLean Office</h2><p class="lead">Our office is near Tysons. Come see where your care happens.</p>
+<div class="tour"><figure><img src="${U}2026/07/office-lobby-web-768x579.jpg.webp" width="768" height="579" alt="The reception area at Ideal Dental Solutions in McLean" loading="lazy"><figcaption>Our reception area</figcaption></figure>
+<figure><img src="${U}2026/07/treatment-room-web.jpg.webp" width="900" height="675" alt="A treatment room at Ideal Dental Solutions in McLean" loading="lazy"><figcaption>A treatment room</figcaption></figure>
+<figure><img src="${U}2026/07/Edited385-web-1.jpg.webp" width="1200" height="800" alt="The Ideal Dental Solutions team in the reception area" loading="lazy"><figcaption>Our team</figcaption></figure></div>
+<p style="margin:26px 0 0">${open("Schedule a Consultation")}</p></div></section>
 <section class="sec cream c"><div class="w"><span class="eyebrow">Process</span><h2 class="t">How it Works</h2><p class="lead">Three simple steps with Dr. Adili and the team.</p>
 <div class="nums">${steps.map(([t, x], i) => `<div><i>0${i + 1}</i><b>${esc(t.replace(/^\d+\.\s*/, ""))}</b><span>${esc(x)}</span></div>`).join("")}</div></div></section>
 <section class="sec cream"><div class="w craft"><img src="${CARDS[0].photo}" alt="${esc(CARDS[0].alt)}" loading="lazy"><div><h2 class="t" style="text-align:left">How We Craft Your Smile</h2>
@@ -99,6 +109,7 @@ ${dialog}
 <script type="application/ld+json">${faqLd}</script>
 <script async src="https://www.google.com/recaptcha/api.js"></script>
 ${SCRIPT}
+<script>(function(){var v=document.getElementById("v4vid");if(!v||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;var id=v.getAttribute("data-id");function go(){var f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&controls=0&modestbranding=1&playsinline=1&rel=0&disablekb=1&iv_load_policy=3";f.setAttribute("allow","autoplay;encrypted-media");f.setAttribute("title","Ideal Dental Solutions");f.setAttribute("aria-hidden","true");f.tabIndex=-1;function fit(){var W=Math.max(v.clientWidth,v.clientHeight*16/9);f.style.width=W+"px";f.style.height=(W*9/16)+"px"}fit();addEventListener("resize",fit);f.onload=function(){setTimeout(function(){v.className+=" on"},700)};v.appendChild(f)}if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();</script>
 <script>(function(){var g=document.querySelector(".gr");if(!g)return;var t=g.querySelector(".track");g.querySelectorAll(".arr").forEach(function(b){b.addEventListener("click",function(){t.scrollBy({left:(b.classList.contains("r")?1:-1)*t.clientWidth*.8,behavior:"smooth"})})});g.querySelectorAll("figure").forEach(function(f){var q=f.querySelector("blockquote"),m=f.querySelector(".more");if(q.scrollHeight<=q.clientHeight+2){m.style.display="none";return}m.addEventListener("click",function(){var o=f.classList.toggle("open");m.textContent=o?"Show less":"Read more"})})})();</script>
 </body></html>`;
 }
