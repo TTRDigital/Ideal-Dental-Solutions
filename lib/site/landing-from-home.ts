@@ -132,7 +132,7 @@ export type LandingVariant = { title: string; description: string; headline: str
 /** The second version, for people searching "emergency dentist" (Kia, Dec 17). Same page, its own title, description and headline. */
 export const EMERGENCY_DENTIST_VARIANT: LandingVariant = {
   title: "Emergency Dentist in McLean, VA | Ideal Dental Solutions",
-  description: "Need an emergency dentist in McLean or Tysons? Call Ideal Dental Solutions at (703) 442-0442 and tell us what is going on, or request an appointment online.",
+  description: "Need an emergency dentist in McLean or Vienna? Call Ideal Dental Solutions at (703) 442-0442 and tell us what is going on, or request an appointment online.",
   headline: "Need an emergency dentist?",
 };
 const FIRST_VARIANT: LandingVariant = { title: TITLE, description: DESCRIPTION, headline: "Tooth pain or a broken tooth?" };
