@@ -9,8 +9,20 @@ import { PHONE, TEL, ADDRESS, MAPS, U, HOURS, CARDS, BA, STEPS, REVIEWS, FAQ, CS
  * (stain resistance, minimal tooth alteration, how long they last), financing and "special offer", its own phone number, and its three process steps beyond the
  * site's own (Book Your Consultation, Transform Your Smile, Feel the Difference). Standalone, noindex, not in the sitemap.
  */
-const TITLE = "Custom Porcelain Veneers in McLean, VA | Ideal Dental Solutions";
-const DESCRIPTION = "Porcelain veneers from Dr. Adili at Ideal Dental Solutions in McLean, near Tysons. See before and after photos, how it works, and call (703) 442-0442.";
+export type VeneersVariant = { title: string; description: string; h1: string; sub?: string; steps?: [string, string][] };
+/** The three campaign versions of this layout (Kia, Dec 21: "make it for our campaign, emergency dentist and general dentist one"). */
+export const VENEERS_VARIANT: VeneersVariant = { title: "Custom Porcelain Veneers in McLean, VA | Ideal Dental Solutions",
+  description: "Porcelain veneers from Dr. Adili at Ideal Dental Solutions in McLean, near Tysons. See before and after photos, how it works, and call (703) 442-0442.",
+  h1: "Custom <em>Porcelain Veneers</em> for a Radiant Smile in <em>McLean, VA</em>" };
+/** Emergency dentist: the steps are the practice's own wording from the first landing page (call, tell us what is going on, we tell you the next step). No same-day, 24/7 or walk-in wording. */
+export const EMERGENCY_VARIANT: VeneersVariant = { title: "Emergency Dentist in McLean, VA | Ideal Dental Solutions",
+  description: "Need an emergency dentist in McLean or Tysons? Call Ideal Dental Solutions at (703) 442-0442 and tell us what is going on, or request an appointment online.",
+  h1: "Need an <em>Emergency Dentist</em> in <em>McLean, VA</em>?", sub: "Call (703) 442-0442 and tell us what is going on. Our McLean office is near Tysons.",
+  steps: [["1. Call us", "Call (703) 442-0442 and tell us what is going on. Or ask for an appointment online."], ["2. Tell us what is going on", "Tooth pain, a broken tooth or another dental problem: tell us in your own words."], ["3. We tell you the next step", "We will tell you the next step."]] };
+export const GENERAL_VARIANT: VeneersVariant = { title: "General Dentist in McLean, VA | Ideal Dental Solutions",
+  description: "Looking for a general dentist in McLean or Tysons? Ideal Dental Solutions, Dr. Adili and the team. Call (703) 442-0442 or request an appointment online.",
+  h1: "<em>General Dentistry</em> for You and Your Family in <em>McLean, VA</em>", sub: "Dr. Adili and the team at Ideal Dental Solutions are here to give you a smile you're genuinely proud of, done right the first time." };
+
 const MAP_EMBED = "https://www.google.com/maps?q=Ideal+Dental+Solutions+8280+Greensboro+Drive+Unit+105+McLean+VA+22102&output=embed";
 
 export const VENEERS_CSS = `
@@ -31,6 +43,11 @@ export const VENEERS_CSS = `
 .loc table{width:100%;max-width:420px}.loc td{padding:3px 0}
 @media(min-width:860px){.v4h{padding:60px 0 120px}.v4h .w{grid-template-columns:1.1fr .9fr}.v4h h1{font-size:50px}.nums{grid-template-columns:repeat(3,1fr)}.craft,.dr{grid-template-columns:1fr 1fr;gap:48px}.dr{grid-template-columns:.8fr 1.2fr}.orange3{grid-template-columns:repeat(3,1fr)}.loc{grid-template-columns:1.4fr 1fr}}
 
+.ba3{position:relative}.ba3 .track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-top:22px}.ba3 .track::-webkit-scrollbar{display:none}
+.ba3 .track img{flex:0 0 min(86%,420px);width:auto;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:14px;scroll-snap-align:start}
+.ba3 .nav{position:absolute;left:0;right:0;top:55%;display:flex;justify-content:space-between;padding:0 28px;pointer-events:none;margin:0}.ba3 .nav button{pointer-events:auto;width:44px;height:44px;border:0;background:none;color:#fff;font-size:44px;line-height:1;cursor:pointer;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+@media(min-width:860px){.ba3 .track img{flex:0 0 calc(33.333% - 11px)}}
+
 .gr{background:#fff3ec;border-radius:28px;padding:22px 16px;max-width:1180px;margin:0 auto}
 .gr .hd{background:#fff;border-radius:20px;padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;text-align:left}
 .gr .gl{font:700 24px/1 Arial,sans-serif;letter-spacing:-.5px}.gr .gl span:nth-child(1){color:#4285f4}.gr .gl span:nth-child(2){color:#ea4335}.gr .gl span:nth-child(3){color:#fbbc04}.gr .gl span:nth-child(4){color:#4285f4}.gr .gl span:nth-child(5){color:#34a853}.gr .gl span:nth-child(6){color:#ea4335}
@@ -46,7 +63,8 @@ export const VENEERS_CSS = `
 @media(min-width:860px){.gr{padding:34px 28px}.gr .arr{display:block}.gr figure{flex:0 0 calc(25% - 11px)}}
 `;
 
-export function veneersLandingHtml(origin: string): string {
+export function veneersLandingHtml(origin: string, v: VeneersVariant = VENEERS_VARIANT): string {
+  const TITLE = v.title, DESCRIPTION = v.description, steps = v.steps ?? STEPS;
   const open = (label: string, cls = "btn") => `<button type="button" class="${cls}" data-open>${label}</button>`;
   const dialog = emergencyLandingHtml(origin).match(/<dialog id="req"[\s\S]*?<\/dialog>/)?.[0] ?? "";
   const faq = FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
@@ -56,14 +74,14 @@ export function veneersLandingHtml(origin: string): string {
 <link rel="icon" href="/favicon.ico"><link rel="preload" as="image" href="${U}2026/05/img-2364234.png.webp">
 <style>${CSS}${VENEERS_CSS}</style></head><body>
 <header class="top v4top"><div class="w"><img src="${U}2026/07/image__4_-removebg-preview-300x108.png.webp" width="150" height="54" alt="Ideal Dental Solutions"><div class="r"><a class="ph" href="${TEL}">${PHONE}</a><a class="btn" href="${TEL}">Call ${PHONE}</a></div></div></header>
-<section class="v4h"><div class="w"><div><h1>Custom <em>Porcelain Veneers</em> for a Radiant Smile in <em>McLean, VA</em></h1>
+<section class="v4h"><div class="w"><div><h1>${v.h1}</h1>${v.sub ? `<p style="font-size:19px;margin:0 0 20px;color:#ddd;max-width:520px">${esc(v.sub)}</p>` : ""}
 <div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div>
 <div class="ph"><img src="${U}2026/05/img-2364234.png.webp" width="710" height="791" alt="Dr. Mehdi S. Adili, DDS, Prosthodontist at Ideal Dental Solutions"></div></div></section>
-<section class="sec cream c"><div class="w ba"><span class="eyebrow">Before &amp; after gallery</span><h2 class="t">See the Smiles We've Transformed</h2>
+<section class="sec c"><div class="w ba ba3"><h2 class="t">Before and After Photos</h2><p class="lead">Dr. Adili and the team at Ideal Dental Solutions are here to give you a smile you're genuinely proud of, done right the first time.</p>
 <div class="track">${BA.map((p) => `<img src="${p.src}" alt="${esc(p.alt)}" loading="lazy" width="540" height="540">`).join("")}</div>
-<div class="nav"><button type="button" data-dir="-1" aria-label="Previous photos">&#8592;</button><button type="button" data-dir="1" aria-label="Next photos">&#8594;</button></div></div></section>
-<section class="sec c"><div class="w"><span class="eyebrow">Process</span><h2 class="t">How it Works</h2><p class="lead">Three simple steps with Dr. Adili and the team.</p>
-<div class="nums">${STEPS.map(([t, x], i) => `<div><i>0${i + 1}</i><b>${esc(t.replace(/^\d+\.\s*/, ""))}</b><span>${esc(x)}</span></div>`).join("")}</div></div></section>
+<div class="nav"><button type="button" data-dir="-1" aria-label="Previous photos">&#8249;</button><button type="button" data-dir="1" aria-label="Next photos">&#8250;</button></div></div></section>
+<section class="sec cream c"><div class="w"><span class="eyebrow">Process</span><h2 class="t">How it Works</h2><p class="lead">Three simple steps with Dr. Adili and the team.</p>
+<div class="nums">${steps.map(([t, x], i) => `<div><i>0${i + 1}</i><b>${esc(t.replace(/^\d+\.\s*/, ""))}</b><span>${esc(x)}</span></div>`).join("")}</div></div></section>
 <section class="sec cream"><div class="w craft"><img src="${CARDS[0].photo}" alt="${esc(CARDS[0].alt)}" loading="lazy"><div><h2 class="t" style="text-align:left">How We Craft Your Smile</h2>
 ${CARDS.map((c) => `<div class="li"><b>${esc(c.title)}</b><span>${esc(c.line)}</span></div>`).join("")}<p style="margin:22px 0 0">${open("Schedule a Consultation")}</p></div></div></section>
 <section class="sec"><div class="w dr"><img src="${U}2026/05/img-2364234.png.webp" width="710" height="791" alt="Dr. Mehdi S. Adili, DDS, Prosthodontist" loading="lazy"><div><span class="eyebrow">Meet your dentist</span><h2 class="t" style="text-align:left">Dr. Mehdi S. Adili, DDS</h2>
