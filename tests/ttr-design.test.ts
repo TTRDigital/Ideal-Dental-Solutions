@@ -115,6 +115,6 @@ test("home page (TTR-4469): added sections show at the end with the front desk p
 
 test("home page technology photos share one square frame, only where the technology section is", () => {
   const home = renderAt(seed, "/");
-  assert.match(home, /<style id="tech-photos">[^<]*vyr-image-wrapper\{position:relative;width:100%;max-width:680px;aspect-ratio:1\/1\}[^<]*object-fit:cover/);
+  assert.match(home, /<style id="tech-photos">[^<]*vyr-image-wrapper\{position:relative;width:100%;max-width:620px;aspect-ratio:4\/5\}[^<]*object-fit:contain/);
   assert.doesNotMatch(renderAt(seed, "/services/cosmetic-dentistry/dental-bonding/"), /id="tech-photos"/);
 });

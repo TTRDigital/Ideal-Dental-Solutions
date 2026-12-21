@@ -341,8 +341,8 @@ const TTR_OS_HEADINGS =
  * always match (Kia, Dec 18: the four photos were different sizes and overlapped); on tablets, where the columns stack, the photo is centred.
  */
 const TECH_PHOTOS =
-  '<style id="tech-photos">.elementor-1253 .vyr-image-wrapper{position:relative;width:100%;max-width:680px;aspect-ratio:1/1}' +
-  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:center}" +
+  '<style id="tech-photos">.elementor-1253 .vyr-image-wrapper{position:relative;width:100%;max-width:620px;aspect-ratio:4/5}' +
+  ".elementor-1253 .vyr-image-wrapper .vyr-image-switch{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center}" +
   "@media (max-width:1024px){.elementor-1253 .vyr-image-wrapper{margin:0 auto;text-align:center}}</style>";
 
 function guard(html: string) {
