@@ -56,6 +56,8 @@ export type Resolved =
 export type RenderOptions = {
   projectId: string;
   dataset: string;
+  /** Drafts preview only: mark the card photos for the TTR OS edit bar (TTR-5113). Never on a public page. */
+  ttrMarks?: boolean;
   /** Public origin, e.g. https://idealdentalsolutions.com. Absolute SEO URLs use it. */
   origin?: string;
   /**
@@ -128,7 +130,8 @@ export function renderDocument(resolved: Resolved, data: SiteData, path: string,
   values.footer = data.settings.footer ? renderTpl(data.settings.footer.tpl, data.settings.footer, ctx) : "";
   // What TTR OS writes (new pages, sections added to existing pages) gets the site's section design (lib/site/ttr-design.ts).
   const content = resolved.kind === "page" ? designTtrContent(doc.content as Fields[] | undefined, ctx, { title: String(doc.title || ""), path }) : undefined;
-  values.content = renderTpl(frameTpl, content && content !== doc.content ? { ...doc, content } : doc, ctx);
+  // The drafts preview marks the card photos for the TTR OS edit bar (TTR-5113); only the page's own content, never the header or footer.
+  values.content = renderTpl(frameTpl, content && content !== doc.content ? { ...doc, content } : doc, opts.ttrMarks ? { ...ctx, ttrMarks: true, ttrPath: "" } : ctx);
 
   const shell = shells[shellKey || ""] || shells[Object.keys(shells)[0]] || "";
   const html = applyRecaptcha(renderTpl(shell, {}, ctx), opts.recaptchaSiteKey);

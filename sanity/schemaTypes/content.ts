@@ -136,6 +136,7 @@ export const nodeTypes = [
   block("elImageBox", "Image box", [imageField(), link("imageLink", "Image link"), ...textPair("title", "Title"), link(), ...textPair("description", "Description", 3)]),
   block("elCta", "Call to action", [
     defineField({ name: "bgImage", title: "Background image URL", type: "string" }),
+    defineField({ name: "bgUpload", title: "Replace background image", type: "image", description: "Upload a new image to replace the background. The address above stays as the original." }),
     defineField({ name: "bgLabel", title: "Background image description", type: "string" }),
     ...textPair("title", "Title"),
     ...textPair("description", "Description", 3),
