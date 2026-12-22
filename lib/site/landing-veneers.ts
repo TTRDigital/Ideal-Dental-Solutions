@@ -74,6 +74,14 @@ export const VENEERS_CSS = `
 
 export type VeneersLook = "dark" | "light" | "photo";
 
+const DARK_BG_CSS = `
+.v4h.bgv{padding:70px 0 120px;min-height:520px;display:flex;align-items:center}.v4h.bgv .w{position:relative;z-index:2;width:100%}
+.v4h.bgv .v4vid{position:absolute;inset:0;z-index:0;max-width:none;width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;margin:0}
+.v4h.bgv .v4vid::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,8,10,.82),rgba(10,8,10,.45))}
+.v4h.bgv .w>div:first-child{position:relative;z-index:2}
+@media(min-width:860px){.v4h.bgv h1{font-size:46px}}
+`;
+
 const LOOK_CSS = `
 .lite .v4h{background:#fef8f3;color:#1a1a1a;clip-path:none;padding:44px 0 50px}.lite .v4h .sub{color:#444!important}.lite .v4h .btn.alt{background:#fff;color:#1a1a1a;border:2px solid #1a1a1a}
 .lite .v4vid{box-shadow:0 12px 40px rgba(0,0,0,.18)}
@@ -90,7 +98,10 @@ function section(html: string, startMarker: string): { start: number; end: numbe
 
 /** Rearranges the finished v4 page into another look: the same words, photos and form. */
 function applyLook(html: string, look: VeneersLook, v: VeneersVariant, open: (l: string, c?: string) => string): string {
-  if (look === "dark") return html;
+  if (look === "dark") {
+    // The video plays as the hero background, full width, under a dark layer so the words stay easy to read (Kia, Dec 22).
+    return html.replace("</style>", `${DARK_BG_CSS}</style>`).replace('<section class="v4h">', '<section class="v4h bgv">');
+  }
   let out = html.replace("</style>", `${LOOK_CSS}</style>`);
   const hero = section(out, '<section class="v4h">');
   const rev = section(out, '<section class="sec c"><div class="w"><h2 class="t" style="font-size:34px">See Why');
