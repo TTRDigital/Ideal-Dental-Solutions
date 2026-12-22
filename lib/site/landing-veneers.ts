@@ -118,7 +118,7 @@ function applyLook(html: string, look: VeneersLook, v: VeneersVariant, open: (l:
     const rail = `<div class="v4vid v4pics" id="v4pics" role="img" aria-label="Photos of Ideal Dental Solutions in McLean"><div class="ptrack">${pics.map((n, i) => `<img src="${U}2026/07/${n}.jpg.webp" width="1200" height="900" alt="${alts[i]} at Ideal Dental Solutions in McLean"${i ? ' loading="lazy"' : ""}>`).join("")}</div></div>`;
     out = out.replace(/<div class="v4vid" id="v4vid"[\s\S]*?<\/video><\/div>/, rail);
     out = out.replace("</style>", ".v4pics{overflow:hidden}.v4pics .ptrack{display:flex;height:100%;transition:transform .45s ease}.v4pics img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;display:block}</style>");
-    out = out.replace("</body>", '<script>(function(){var s=document.getElementById("v4pics");if(!s)return;var t=s.firstChild,n=t.children.length,i=0;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;setInterval(function(){i=(i+1)%n;t.style.transform="translateX(-"+(i*100)+"%)"},1000)})();</script></body>');
+    out = out.replace("</body>", '<script>(function(){var s=document.getElementById("v4pics");if(!s)return;var t=s.firstChild,n=t.children.length,i=0;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;setInterval(function(){i=(i+1)%n;t.style.transform="translateX(-"+(i*100)+"%)"},2000)})();</script></body>');
     out = out.replace("<body>", '<body class="lite">').replace(/<p style="font-size:19px;margin:0 0 20px;color:#ddd;max-width:520px">/, '<p class="sub" style="font-size:19px;margin:0 0 20px;max-width:520px">');
     return out;
   }
