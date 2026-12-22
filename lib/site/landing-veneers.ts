@@ -75,7 +75,7 @@ export const VENEERS_CSS = `
 export type VeneersLook = "dark" | "light" | "photo";
 
 const DARK_BG_CSS = `
-.v4h.bgv{padding:70px 0 120px;min-height:520px;display:flex;align-items:center}.v4h.bgv .w{position:relative;z-index:2;width:100%}
+.v4h.bgv{padding:70px 0 120px;min-height:520px;display:flex;align-items:center}.v4h.bgv .w{width:100%}
 .v4h.bgv .v4vid{position:absolute;inset:0;z-index:0;max-width:none;width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;margin:0}
 .v4h.bgv .v4vid::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,8,10,.82),rgba(10,8,10,.45))}
 .v4h.bgv .w>div:first-child{position:relative;z-index:2}
