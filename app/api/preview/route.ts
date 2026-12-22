@@ -135,7 +135,7 @@ export async function GET(req: Request) {
   }
   const site = await getSite();
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || site.settings.siteUrl || "https://idealdentalsolutions.com").replace(/\/$/, "");
-  let html = withoutArlington(seoPass(optimizeHtml(renderDocument(resolved, site.data, clean, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() }))));
+  let html = withoutArlington(seoPass(optimizeHtml(renderDocument(resolved, site.data, clean, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey(), ttrMarks: true }))));
   html = html.replace("</head>", `<meta name="robots" content="noindex, nofollow"></head>`);
   // The client editing bar on every review link (TTR-3355).
   html = withReviewBar(html, true);

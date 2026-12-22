@@ -56,6 +56,12 @@ export type RenderContext = {
   /** Internal: current-page state of the nav menu being rendered. */
   nav?: NavState;
   navVariant?: "main" | "dropdown";
+  /**
+   * TTR OS edit bar, drafts preview only (TTR-5113): each card's background photo gets data-ttr-photo with its place in the page document,
+   * so the bar can replace it. ttrPath is the place of the object being rendered. Never set on a public page.
+   */
+  ttrMarks?: boolean;
+  ttrPath?: string;
 };
 
 type NavState = { current: Set<NavItem>; parent: Set<NavItem>; ancestor: Set<NavItem>; pageAncestor: Set<NavItem> };
@@ -75,15 +81,17 @@ function renderSlot(kind: string, name: string, fields: Fields, ctx: RenderConte
     case "html":
       return value == null ? "" : String(value);
     case "attr":
+      // A card's background replaced in Sanity (elCta.bgUpload, TTR-5113) wins over the original file's address.
+      if (name === "bgImage") { const up = uploadUrl(fields.bgUpload, ctx); if (up) return escapeAttr(up); }
       return escapeAttr(value);
     case "img":
       return renderImage(value as ElImage | undefined, ctx);
     case "rich":
       return renderPortableText(value as PtBlock[]);
     case "nodes":
-      return renderNodes(value as Fields[] | undefined, ctx);
+      return renderNodes(value as Fields[] | undefined, ctx, name);
     case "items":
-      return renderItems(value as Fields[] | undefined, ctx);
+      return renderItems(value as Fields[] | undefined, ctx, name);
     case "nav":
       return renderNav(fields, name as "main" | "dropdown" | "children", ctx);
     case "navli":
@@ -102,16 +110,40 @@ function renderSlot(kind: string, name: string, fields: Fields, ctx: RenderConte
   }
 }
 
-export function renderNodes(nodes: Fields[] | undefined | null, ctx: RenderContext): string {
+export function renderNodes(nodes: Fields[] | undefined | null, ctx: RenderContext, field?: string): string {
   if (!nodes?.length) return "";
-  return nodes.map((n) => renderTpl(n.tpl, n, ctx)).join("");
+  if (!ctx.ttrMarks || !field) return nodes.map((n) => renderTpl(n.tpl, n, ctx)).join("");
+  return nodes.map((n) => marked(n, ctx, field, (c) => renderTpl(n.tpl, n, c))).join("");
 }
 
 /** Items added in the CMS have no template of their own: they reuse a sibling's. */
-function renderItems(items: Fields[] | undefined | null, ctx: RenderContext): string {
+function renderItems(items: Fields[] | undefined | null, ctx: RenderContext, field?: string): string {
   if (!items?.length) return "";
   const fallback = items.find((i) => i.tpl)?.tpl;
-  return items.map((item) => renderTpl(item.tpl || fallback, item, ctx)).join("");
+  if (!ctx.ttrMarks || !field) return items.map((item) => renderTpl(item.tpl || fallback, item, ctx)).join("");
+  return items.map((item) => marked(item, ctx, field, (c) => renderTpl(item.tpl || fallback, item, c))).join("");
+}
+
+/* ---------------- TTR OS edit bar marks (drafts preview only, TTR-5113) ---------------- */
+
+const SAFE_KEY = /^[A-Za-z0-9_-]{1,64}$/;
+const CARD_BG = /<div class="elementor-cta__bg elementor-bg"/;
+
+/** Renders one node with its place in the document known; a card's background div gets data-ttr-photo pointing at its bgUpload. */
+function marked(n: Fields, ctx: RenderContext, field: string, render: (c: RenderContext) => string): string {
+  const key = typeof n._key === "string" && SAFE_KEY.test(n._key) ? n._key : null;
+  if (!key || !/^[A-Za-z0-9_]{1,40}$/.test(field)) return render({ ...ctx, ttrMarks: false });   // no exact place: nothing under it is marked
+  const path = `${ctx.ttrPath ? `${ctx.ttrPath}.` : ""}${field}[_key=="${key}"]`;
+  const html = render({ ...ctx, ttrPath: path });
+  if (n._type !== "elCta" || typeof n.bgImage !== "string") return html;
+  return html.replace(CARD_BG, (m) => `${m} data-ttr-photo="${escapeAttr(`${path}.bgUpload`)}"`);
+}
+
+/** The CDN address of an uploaded Sanity image ({ asset: { _ref } }), sized for a background; null when none. */
+function uploadUrl(up: unknown, ctx: RenderContext): string | null {
+  const ref = (up as { asset?: { _ref?: unknown } } | null | undefined)?.asset?._ref;
+  const asset = typeof ref === "string" ? sanityImageUrl(ref, ctx) : null;
+  return asset ? `${asset.url}?w=${Math.min(asset.width, 1600)}&auto=format` : null;
 }
 
 /* ---------------- images ---------------- */
