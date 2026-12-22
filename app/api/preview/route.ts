@@ -10,7 +10,7 @@ import { ADDITION_QUERY, PAGE_QUERY, POST_QUERY, previewMiss } from "@/lib/site/
 import { hasAddition, withAddition, type PageAdditionDoc } from "@/lib/content-page";
 import { apiVersion, dataset, projectId } from "@/sanity/env";
 import { recaptchaSiteKey } from "@/lib/recaptcha";
-import { withReviewBar } from "@/lib/site/review-bar";
+import { withEditBar, withReviewBar } from "@/lib/site/review-bar";
 
 /**
  * Private preview of a draft (TTR OS staging, TTR-2053).
@@ -139,5 +139,7 @@ export async function GET(req: Request) {
   html = html.replace("</head>", `<meta name="robots" content="noindex, nofollow"></head>`);
   // The client editing bar on every review link (TTR-3355).
   html = withReviewBar(html, true);
+  // The portal's "Edit my website" bar on the drafts preview (TTR-5113). Acts only with a #ttr-edit= token.
+  html = withEditBar(html, true);
   return new Response(html, { status: 200, headers: { ...HEADERS, "Content-Type": "text/html; charset=UTF-8" } });
 }
