@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { REVIEW_BAR_SRC, isPreviewDeployment, withReviewBar } from "../lib/site/review-bar.ts";
+import { EDIT_BAR_SRC, REVIEW_BAR_SRC, isPreviewDeployment, withEditBar, withReviewBar } from "../lib/site/review-bar.ts";
 
 const page = "<html><head></head><body><p>x</p></body></html>";
 
@@ -23,4 +23,13 @@ test("only a Vercel preview deployment counts as one", () => {
   assert.equal(isPreviewDeployment(), true);
   if (before === undefined) delete process.env.VERCEL_ENV;
   else process.env.VERCEL_ENV = before;
+});
+
+test("the drafts preview also gets the portal's edit bar once, and keeps the review bar", () => {
+  const html = withEditBar(withReviewBar(page, true), true);
+  assert.equal(html.split(EDIT_BAR_SRC).length, 2);
+  assert.equal(html.split(REVIEW_BAR_SRC).length, 2);
+  assert.match(html, /<script defer src="https:\/\/portal\.ttrdigitalmarketing\.com\/api\/site\/edit\/bar"><\/script>\n<\/body>/);
+  assert.equal(withEditBar(html, true), html);
+  assert.equal(withEditBar(page, false), page);
 });
