@@ -345,7 +345,25 @@ const TECH_PHOTOS =
   ".elementor-1253 .vyr-image-wrapper .vyr-image-switch{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center}" +
   "@media (max-width:1024px){.elementor-1253 .vyr-image-wrapper{margin:0 auto;text-align:center}}</style>";
 
+/** The home page's background video plays from our own file, not from YouTube (Kia, Dec 22; TTR-4679). */
+export const OWN_VIDEO = "/videos/ideal-dental-locations.mp4";
+export const OWN_POSTER = "/videos/ideal-dental-locations-poster.webp";
+const OWN_VIDEO_CSS =
+  '<style id="own-video">.elementor-background-video-container .own-video{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none}</style>';
+
+export function ownVideo(html: string) {
+  if (html.includes('id="own-video"') || !html.includes("youtu.be\\/bgo-jxA1cKY")) return html;
+  const embed = '<div class="elementor-background-video-embed" role="presentation"></div>';
+  if (!html.includes(embed)) return html;
+  const video = `<video class="own-video" autoplay muted loop playsinline preload="metadata" poster="${OWN_POSTER}" aria-hidden="true" tabindex="-1"><source src="${OWN_VIDEO}" type="video/mp4"></video>`;
+  return html
+    .replace(embed, video)
+    .replace(/&quot;background_background&quot;:&quot;video&quot;,&quot;background_video_link&quot;:&quot;[^&]*?bgo-jxA1cKY[^&]*?&quot;,/, "")
+    .replace("</head>", `${OWN_VIDEO_CSS}\n</head>`);
+}
+
 function guard(html: string) {
+  html = ownVideo(html);
   let out = html.includes('id="overflow-guard"') ? html : html.replace("</head>", `${GUARD}\n</head>`);
   if (out.includes('class="vyr-image-wrapper"') && !out.includes('id="tech-photos"')) out = out.replace("</head>", `${TECH_PHOTOS}\n</head>`);
   // Only pages with the TTR OS body container get the heading fix and the design mark.
