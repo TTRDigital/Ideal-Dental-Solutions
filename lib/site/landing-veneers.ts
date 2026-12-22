@@ -49,7 +49,7 @@ export const VENEERS_CSS = `
 @media(min-width:860px){.ba3 .track img{flex:0 0 calc(33.333% - 11px);width:calc(33.333% - 11px)}}
 
 .v4vid{position:relative;border-radius:18px;overflow:hidden;max-width:560px;margin:0 auto;aspect-ratio:4/3;background:#222 url(${U}2026/07/treatment-room-web.jpg.webp) center/cover no-repeat;box-shadow:0 12px 40px rgba(0,0,0,.5);width:100%}
-.v4vid iframe{position:absolute;top:50%;left:50%;border:0;pointer-events:none;transform:translate(-50%,-50%);opacity:0;transition:opacity 1s}.v4vid.on iframe{opacity:1}
+.v4vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .tour{display:grid;gap:14px;margin-top:24px}.tour figure{margin:0;text-align:left}.tour img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:16px}.tour figcaption{margin-top:8px;font-weight:600;color:#1a1a1a}
 @media(min-width:860px){.tour{grid-template-columns:repeat(3,1fr);gap:18px}}
 
@@ -135,7 +135,7 @@ function buildVeneers(origin: string, v: VeneersVariant): string {
 <header class="top v4top"><div class="w"><img src="${U}2026/07/image__4_-removebg-preview-300x108.png.webp" width="150" height="54" alt="Ideal Dental Solutions"><div class="r"><a class="ph" href="${TEL}">${PHONE}</a><a class="btn" href="${TEL}">Call ${PHONE}</a></div></div></header>
 <section class="v4h"><div class="w"><div><h1>${v.h1}</h1>${v.sub ? `<p style="font-size:19px;margin:0 0 20px;color:#ddd;max-width:520px">${esc(v.sub)}</p>` : ""}
 <div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div>
-<div class="v4vid" id="v4vid" data-id="bgo-jxA1cKY" role="img" aria-label="A look inside Ideal Dental Solutions"></div></div></div></section>
+<div class="v4vid" id="v4vid" role="img" aria-label="A look inside Ideal Dental Solutions"><video autoplay muted loop playsinline preload="metadata" poster="/videos/ideal-dental-locations-poster.webp" aria-hidden="true" tabindex="-1"><source src="/videos/ideal-dental-locations.mp4" type="video/mp4"></video></div></div></div></section>
 <section class="sec c"><div class="w ba ba3"><h2 class="t">Before and After Photos</h2><p class="lead">Dr. Adili and the team at Ideal Dental Solutions are here to give you a smile you're genuinely proud of, done right the first time.</p>
 <div class="track">${BA.map((p) => `<img src="${p.src}" alt="${esc(p.alt)}" loading="lazy" width="540" height="540">`).join("")}</div>
 <div class="nav"><button type="button" data-dir="-1" aria-label="Previous photos">&#8249;</button><button type="button" data-dir="1" aria-label="Next photos">&#8250;</button></div></div></section>
@@ -160,7 +160,6 @@ ${dialog}
 <script type="application/ld+json">${faqLd}</script>
 <script async src="https://www.google.com/recaptcha/api.js"></script>
 ${SCRIPT}
-<script>(function(){var v=document.getElementById("v4vid");if(!v||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;var id=v.getAttribute("data-id");function go(){var f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&controls=0&modestbranding=1&playsinline=1&rel=0&disablekb=1&iv_load_policy=3";f.setAttribute("allow","autoplay;encrypted-media");f.setAttribute("title","Ideal Dental Solutions");f.setAttribute("aria-hidden","true");f.tabIndex=-1;function fit(){var W=Math.max(v.clientWidth,v.clientHeight*16/9);f.style.width=W+"px";f.style.height=(W*9/16)+"px"}fit();addEventListener("resize",fit);f.onload=function(){setTimeout(function(){v.className+=" on"},700)};v.appendChild(f)}if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();</script>
 <script>(function(){var s=document.getElementById("slides");if(!s)return;var t=s.querySelector(".strack"),n=t.children.length,i=0;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;setInterval(function(){i=(i+1)%n;t.style.transform="translateX(-"+(i*100)+"%)"},3500)})();</script>
 <script>(function(){var g=document.querySelector(".gr");if(!g)return;var t=g.querySelector(".track");g.querySelectorAll(".arr").forEach(function(b){b.addEventListener("click",function(){t.scrollBy({left:(b.classList.contains("r")?1:-1)*t.clientWidth*.8,behavior:"smooth"})})});g.querySelectorAll("figure").forEach(function(f){var q=f.querySelector("blockquote"),m=f.querySelector(".more");if(q.scrollHeight<=q.clientHeight+2){m.style.display="none";return}m.addEventListener("click",function(){var o=f.classList.toggle("open");m.textContent=o?"Show less":"Read more"})})})();</script>
 </body></html>`;
