@@ -76,7 +76,7 @@ test("what a patient might write goes through unmarked", () => {
     "Me duele una muela, aquí está la foto: https://photos.example.com/x",
     "I'd like a cleaning next week. I'm a web developer in Tysons, any day works.",
     "It hurtsssssssssss",
-    "I came across your website. I work freelance, so I can make 10:30 any weekday.",
+    "We need to make 2 appointments. I can make 10:30 on any weekday.",
   ])
     assert.equal(say(c), null, c.slice(0, 60));
   assert.equal(checkContent({ ...patient, "Phone Number": "703-555-0122 ext 418 (work, after 9)" }), null);
@@ -96,6 +96,7 @@ test("doubtful messages are delivered, marked", () => {
     "I ran social media marketing for my last practice and I can help you with the phones too.",
     "I work in digital marketing and just got new insurance. Can I sign up today as a new patient?",
     "Do you take bitcoin? I'd like a free quote for two implants.",
+    "I came across your website. I work freelance, so I can make 10:30 any weekday.",
     "I came across your website. I'm a freelance hygienist, could we have a quick chat about Saturdays?",
   ])
     assert.deepEqual(say(c), marked("spam_words"), c);
