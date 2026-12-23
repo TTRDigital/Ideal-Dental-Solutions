@@ -1,7 +1,7 @@
 import { getSite } from "@/lib/site/data";
 import { deliverLead } from "@/lib/lead";
 import { checkRecaptcha } from "@/lib/recaptcha";
-import { clientIp, guardSubmission } from "@/lib/form-guard";
+import { clientIp, guardSubmission, type BlockReason } from "@/lib/form-guard";
 import formFields from "@/content/form-fields.json";
 
 /**
@@ -14,6 +14,19 @@ export const dynamic = "force-dynamic";
 
 type Json = Record<string, unknown>;
 const reply = (body: Json, status = 200) => Response.json(body, { status });
+
+/** The answer to a stopped message. Where the sender can put it right, it says how. */
+const RETRY: Partial<Record<BlockReason, string>> = {
+  bad_email: "Please check your email address and send it again",
+  message_too_long: "Please shorten it and send it again",
+  too_fast: "Please send it again",
+  no_token: "Please reload this page and try again",
+  bad_token: "Please reload this page and try again",
+};
+function notSent(reason: BlockReason) {
+  const retry = RETRY[reason];
+  return reply({ success: false, data: { message: `Sorry, your message was not sent. ${retry ? `${retry}, or` : "Please"} call us at (703) 442-0442.`, errors: [], data: [] } });
+}
 
 export async function POST(req: Request) {
   let form: FormData;
@@ -45,15 +58,15 @@ export async function POST(req: Request) {
     return reply({ success: true, data: { message: setting?.message ?? "Your submission was successful.", data } });
   };
 
-  // Invisible spam protection (lib/form-guard.ts). A blocked submission gets the normal success answer,
-  // is not delivered and is logged, so a bot learns nothing.
+  // Spam protection (lib/form-guard.ts). The filter can be wrong, so a stopped message is never answered
+  // with "thank you": the sender is told that it was not sent, and how to reach the practice.
   const str = (k: string) => (typeof form.get(k) === "string" ? (form.get(k) as string) : "");
   const ip = clientIp(req.headers);
-  const blocked = guardSubmission({ fields, honeypot: str("website_url"), token: str("ttr_ft"), ip, form: setting?.name || `${postId}:${formId}` });
-  if (blocked) return success();
+  const verdict = guardSubmission({ fields, honeypot: str("website_url"), token: str("ttr_ft"), ip, form: setting?.name || `${postId}:${formId}` });
+  if (verdict?.action === "block") return notSent(verdict.reason);
 
   // Honeypot fields (Elementor "honeypot" type) must stay empty.
-  if (Object.entries(fields).some(([k, v]) => /honeypot/i.test(k) && v)) return success();
+  if (Object.entries(fields).some(([k, v]) => /honeypot/i.test(k) && v)) return notSent("honeypot");
 
   // reCAPTCHA checkbox (lib/recaptcha.ts): Google must confirm the ticked box for this site.
   const refused = await checkRecaptcha(str("g-recaptcha-response") || null, ip);
@@ -62,7 +75,7 @@ export async function POST(req: Request) {
     return reply({ success: false, data: { message: "Please tick “I'm not a robot” and try again. If it keeps failing, call us at (703) 442-0442.", errors: [], data: [] } });
   }
 
-  const delivered = await deliverLead({ form: setting?.name || `${postId}:${formId}`, fields, page, tag: setting?.tag });
+  const delivered = await deliverLead({ form: setting?.name || `${postId}:${formId}`, fields, page, tag: setting?.tag, possibleSpam: verdict?.action === "mark" });
   if (!delivered) {
     return reply({ success: false, data: { message: "Something went wrong. Please call us at (703) 442-0442.", errors: [], data: [] } });
   }
