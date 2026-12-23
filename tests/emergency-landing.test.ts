@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { landingFromHome } from "../lib/site/landing-from-home.ts";
 
 const HOME = `<html><head><title>Home</title><meta name="description" content="x" /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://idealdentalsolutions.com/" /></head><body><header id="header" class="ct-header"><nav>menu</nav></header><main id="main"><h1 class="elementor-heading-title elementor-size-default">The Art of Exceptional Smiles</h1><div class="elementor-heading-title">Designed for the life you’re meant to live.</div><a class="b" href="/appointment/">Schedule Appointment</a></main><footer>f</footer></body></html>`;
@@ -31,6 +32,14 @@ test("reviews come right after the before and after section", () => {
   assert.ok(ba > 0 && rv > ba && next > rv);
 });
 
+test("the hero carries the credentials Dr. Adili confirmed, and the description names McLean and Vienna (the campaign's areas)", () => {
+  const h = landingFromHome(HOME);
+  assert.match(h, /<p class="lp-trust">ADA member dentist · Invisalign provider · Dental implants: Straumann, Nobel Biocare, BioHorizons and 3i<\/p>/);
+  assert.equal(h.split(`class="lp-trust"`).length - 1, 1, "one line");
+  assert.match(h, /<meta name="description" content="[^"]*McLean or Vienna\?/);
+  assert.doesNotMatch(h, /<meta name="description" content="[^"]*Tysons/);
+});
+
 test("the emergency dentist version has its own headline and title", async () => {
   const { EMERGENCY_DENTIST_VARIANT } = await import("../lib/site/landing-from-home.ts");
   const h = landingFromHome(HOME, EMERGENCY_DENTIST_VARIANT);
@@ -45,4 +54,16 @@ test("landing page: logo, address, phone and button stay fixed at the top while 
   assert.match(h, /\.lp-top\{position:fixed;top:0;left:0;right:0/);
   assert.match(h, /<div class="lp-top" id="lp-top"><div class="lp-bar">/);
   assert.match(h, /id="lp-sp"/);
+});
+
+test("both ad landing pages name McLean and Vienna (the campaign's areas) and get the Arlington clean-up", async () => {
+  const { EMERGENCY_DENTIST_VARIANT } = await import("../lib/site/landing-from-home.ts");
+  for (const h of [landingFromHome(HOME), landingFromHome(HOME, EMERGENCY_DENTIST_VARIANT)]) {
+    assert.match(h, /<meta name="description" content="[^"]*McLean or Vienna\?/);
+    assert.doesNotMatch(h, /<meta name="description" content="[^"]*Tysons/);
+  }
+  for (const route of ["emergency-dentist-mclean-va-tooth-pain-broken-tooth", "emergency-dentist-mclean-va-urgent-dental-care"]) {
+    const src = readFileSync(new URL(`../app/${route}/route.ts`, import.meta.url), "utf8");
+    assert.match(src, /landingFromHome\(withoutArlington\(home\)/, `${route} runs withoutArlington() on the home page first`);
+  }
 });
