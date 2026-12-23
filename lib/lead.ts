@@ -8,6 +8,8 @@ import "server-only";
  */
 
 export type Lead = {
+  /** The spam filter was not sure (lib/form-guard.ts): delivered as usual, but marked. */
+  possibleSpam?: boolean;
   form: string;
   fields: Record<string, string>;
   page: string;
@@ -35,6 +37,11 @@ async function post(url: string, init: RequestInit) {
 }
 
 function phoneE164(raw = "") {
+  // "703-555-0122 ext 418 (work, after 9)": the US number that the text starts with, if it does; the rest stays in phone_raw.
+  if (/[a-z]/i.test(raw)) {
+    const us = /^[^\d+]*(?:\+?1[\s.-]*)?\(?([2-9]\d\d)\)?[\s.-]*(\d{3})[\s.-]*(\d{4})(?!\d)/.exec(raw);
+    return us ? `+1${us.slice(1).join("")}` : raw.trim();
+  }
   const d = raw.replace(/\D/g, "");
   if (d.length === 10) return `+1${d}`;
   if (d.length === 11 && d.startsWith("1")) return `+${d}`;
@@ -75,7 +82,7 @@ export async function deliverLead(lead: Lead) {
         body: JSON.stringify({
           source: "Website form",
           form: lead.form,
-          tags: ["website-lead", ...(lead.tag ? [lead.tag] : [])],
+          tags: ["website-lead", ...(lead.tag ? [lead.tag] : []), ...(lead.possibleSpam ? ["possible-spam"] : [])],
           submitted_at: new Date().toISOString(),
           name,
           first_name: first || "",
@@ -107,8 +114,8 @@ export async function deliverLead(lead: Lead) {
           from: clean(process.env.LEAD_EMAIL_FROM) || "Ideal Dental Solutions Website <onboarding@resend.dev>",
           to: to.split(/[,;]\s*/),
           reply_to: email || undefined,
-          subject: `New ${lead.form || "website"} submission${name ? ` from ${name}` : ""}`,
-          html: `<p>New submission on <a href="${esc(lead.page)}">${esc(lead.page)}</a></p><table>${rows}</table>`,
+          subject: `${lead.possibleSpam ? "[Possible spam] " : ""}New ${lead.form || "website"} submission${name ? ` from ${name}` : ""}`,
+          html: `${lead.possibleSpam ? "<p><b>The website's spam filter was not sure about this message. It may be from a real patient, so please read it.</b></p>" : ""}<p>New submission on <a href="${esc(lead.page)}">${esc(lead.page)}</a></p><table>${rows}</table>`,
         }),
       }),
     );
