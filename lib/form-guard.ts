@@ -87,7 +87,7 @@ const PITCH = words(
   "seo", "search engine optimi[sz]ation", "rank(?:ed|ing)? (?:higher|#\\s?1)", "rank your website", "(?:first page of|page one of|rank(?:ed|ing)? on) google", "google rankings?", "guest post(?:s|ing)?", "link building",
   "web\\s?(?:site)?\\s?(?:design(?:er)?|develop(?:er|ment)|redesign)", "app development", "digital marketing", "social media (?:marketing|management)", "lead generation", "explainer videos?",
   "white.label", "paid test", "resellers?", "cold emails?", "crypto(?:currency)?", "bitcoin", "btc", "forex", "casino", "porn", "escorts", "(?:business|payday|unsecured) (?:loans?|funding)", "loan offer", "working capital", "no collateral",
-  "investment opportunit(?:y|ies)", "business proposal", "email list of", "hacked your (?:web)?site", "(?:earn|make) (?:money|\\$?\\s?\\d+)", "free money", "click here", "weight loss (?:pills?|supplements?)",
+  "investment opportunit(?:y|ies)", "business proposal", "email list of", "hacked your (?:web)?site", "(?:earn|make) (?:money|\\$\\s?\\d+)", "free money", "click here", "weight loss (?:pills?|supplements?)",
 );
 /** How sellers put it. Patients write one of these now and then, so one alone does nothing. */
 const OFFER = words(

@@ -57,8 +57,8 @@ test("without any secret the token checks are off but content checks still run",
   assert.deepEqual(submit({ env: none, token: "", fields: { ...patient, Comments: "visit https://spam.example" } }), marked("link_in_text"));
 });
 
-// Each of these was answered "thank you" and thrown away until December 2026.
-test("what patients really write goes through unmarked", () => {
+// Made-up examples. The old filter answered most of these "thank you" and threw them away.
+test("what a patient might write goes through unmarked", () => {
   for (const c of [
     "Please send the reminders to my husband too, dan.burke@example.com, he keeps the calendar.",
     "Chipped my front tooth playing hockey, I took some pics: https://photos.example.com/a/tooth",
@@ -76,6 +76,7 @@ test("what patients really write goes through unmarked", () => {
     "Me duele una muela, aquí está la foto: https://photos.example.com/x",
     "I'd like a cleaning next week. I'm a web developer in Tysons, any day works.",
     "It hurtsssssssssss",
+    "I came across your website. I work freelance, so I can make 10:30 any weekday.",
   ])
     assert.equal(say(c), null, c.slice(0, 60));
   assert.equal(checkContent({ ...patient, "Phone Number": "703-555-0122 ext 418 (work, after 9)" }), null);
