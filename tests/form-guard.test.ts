@@ -34,59 +34,115 @@ test("patients writing in Persian, Arabic, Korean and Chinese go through", () =>
   msgs.forEach(([name, text], n) => assert.equal(submit({ ip: `192.0.2.${n + 1}`, fields: { ...patient, "Full Name": name, Comments: text } }), null, name));
 });
 
-test("honeypot filled is blocked", () => assert.equal(submit({ honeypot: "http://x" }), "honeypot"));
-test("missing token is blocked", () => assert.equal(submit({ token: "" }), "no_token"));
-test("forged token is blocked", () => assert.equal(submit({ token: "1800000000.abc.forged" }), "bad_token"));
-test("token signed with another secret is blocked", () => assert.equal(submit({ token: issueToken(T0, { FORM_TOKEN_SECRET: "other" } as Env)! }), "bad_token"));
-test("submit under 3 seconds is blocked", () => assert.equal(submit({ now: T0 + (MIN_SECONDS - 1) * 1000 }), "too_fast"));
+const blocked = (reason: string) => ({ action: "block", reason });
+const marked = (reason: string) => ({ action: "mark", reason });
+const say = (Comments: string) => checkContent({ ...patient, Comments });
+
+test("honeypot filled is blocked", () => assert.deepEqual(submit({ honeypot: "http://x" }), blocked("honeypot")));
+test("missing token is blocked", () => assert.deepEqual(submit({ token: "" }), blocked("no_token")));
+test("forged token is blocked", () => assert.deepEqual(submit({ token: "1800000000.abc.forged" }), blocked("bad_token")));
+test("token signed with another secret is blocked", () => assert.deepEqual(submit({ token: issueToken(T0, { FORM_TOKEN_SECRET: "other" } as Env)! }), blocked("bad_token")));
+test("submit under 3 seconds is blocked", () => assert.deepEqual(submit({ now: T0 + (MIN_SECONDS - 1) * 1000 }), blocked("too_fast")));
 test("submit at 3 seconds is allowed", () => assert.equal(submit({ now: T0 + MIN_SECONDS * 1000 }), null));
-test("an old token expires", () => assert.equal(checkToken(issueToken(T0, env)!, T0 + (TOKEN_TTL_SECONDS + 5) * 1000, env), "expired_token"));
+test("a page left open for hours still delivers, marked", () => {
+  const now = T0 + (TOKEN_TTL_SECONDS + 5) * 1000;
+  assert.equal(checkToken(issueToken(T0, env)!, now, env), "expired_token");
+  assert.deepEqual(submit({ now }), marked("expired_token"));
+  assert.deepEqual(submit({ now: T0 + 8 * 24 * 3600 * 1000 }), blocked("bad_token"));
+  assert.deepEqual(submit({ now, fields: { ...patient, Comments: "We offer SEO and backlinks to rank higher" } }), blocked("spam_words"));
+});
 test("without any secret the token checks are off but content checks still run", () => {
   const none = {} as Env;
   assert.equal(submit({ env: none, token: "" }), null);
-  assert.equal(submit({ env: none, token: "", fields: { ...patient, Comments: "visit https://spam.example" } }), "link_in_text");
+  assert.deepEqual(submit({ env: none, token: "", fields: { ...patient, Comments: "visit https://spam.example" } }), marked("link_in_text"));
 });
 
-test("links in the message are blocked", () => {
-  for (const c of ["see https://spam.example/x", "www.seo-deals.net", "buy now at cheap-pills.com", "<a href=x>hi</a>"]) {
-    assert.ok(checkContent({ ...patient, Comments: c }), c);
-  }
-  assert.equal(checkContent({ ...patient, Comments: "Yesterday.Thanks, I can come in Monday." }), null);
+// Each of these was answered "thank you" and thrown away until December 2026.
+test("what patients really write goes through unmarked", () => {
+  for (const c of [
+    "Please send the reminders to my husband too, dan.burke@example.com, he keeps the calendar.",
+    "Chipped my front tooth playing hockey, I took some pics: https://photos.example.com/a/tooth",
+    "My periodontist, www.oldmillperio.example.com, wants the crown done before he goes on.",
+    "I found your practice on zocdoc.com, do you take Delta Dental? My tooth hurts.",
+    "I haven't been to a dentist in nine years and I'm nervous. ".repeat(60),
+    "How much is a crown without insurance? Do you offer financing, or a free consultation?",
+    "I saw your posting for a dental assistant. I have four years of experience. Could we have a quick chat?",
+    "Yesterday.Thanks, I can come in Monday.",
+    "My tooth hurts. Do I need to buy pills for the swelling before Thursday?",
+    "I take Viagra and a blood thinner, is the anesthetic safe?",
+    "I was looking at your website. Can I get a free quote for veneers?",
+    "The forms on www.idealdentalsolutions.com/forms/ won't open.",
+    "The link expired, please text me back links to both forms.",
+    "Me duele una muela, aquí está la foto: https://photos.example.com/x",
+    "I'd like a cleaning next week. I'm a web developer in Tysons, any day works.",
+    "It hurtsssssssssss",
+  ])
+    assert.equal(say(c), null, c.slice(0, 60));
+  assert.equal(checkContent({ ...patient, "Phone Number": "703-555-0122 ext 418 (work, after 9)" }), null);
+  for (const n of ["Seo Yeon Park", "Ana Ruiz (mom of Leo, 8)"]) assert.equal(checkContent({ ...patient, "Full Name": n }), null, n);
 });
-test("spam words and non-English bot text are blocked", () => {
-  assert.equal(checkContent({ ...patient, Comments: "We offer SEO and backlinks to rank higher" }), "spam_words");
-  assert.equal(checkContent({ ...patient, Comments: "Привет, предлагаем SEO продвижение сайта" }), "spam_words");
-  assert.equal(checkContent({ ...patient, Comments: "Привет, смотрите https://spam.example" }), "link_in_text");
-  assert.equal(checkContent({ ...patient, Comments: "a".repeat(30) }), "bot_pattern");
+test("the ad codes that a landing page adds are not read as a message", () =>
+  assert.equal(checkContent({ ...patient, utm_source: "chatgpt.com", utm_campaign: "{{campaign.name}}", utm_term: "seo", gclid: "x".repeat(60) }), null));
+test("doubtful messages are delivered, marked", () => {
+  assert.deepEqual(say("see https://spam.example/x"), marked("link_in_text"));
+  assert.deepEqual(say("have a look at cheap-deals.net"), marked("link_in_text"));
+  assert.deepEqual(say("I work in digital marketing and need a cleaning."), marked("spam_words"));
+  // Each has a seller's word and a seller's phrase, and an honest sender.
+  for (const c of [
+    "I came across your website on the first page of Google. Are you taking new patients?",
+    "I was looking at your website and when I click here to schedule nothing happens. Can someone call me?",
+    "I'm a web developer and work from home. Do you take Cigna, and how much is whitening?",
+    "I ran social media marketing for my last practice and I can help you with the phones too.",
+    "I work in digital marketing and just got new insurance. Can I sign up today as a new patient?",
+    "Do you take bitcoin? I'd like a free quote for two implants.",
+    "I came across your website. I'm a freelance hygienist, could we have a quick chat about Saturdays?",
+  ])
+    assert.deepEqual(say(c), marked("spam_words"), c);
+  assert.deepEqual(say("I came across your website. We can help you fix what keeps new patients away. Open to a quick chat?"), marked("spam_words"));
+  assert.deepEqual(say("Www.cheapmeds.example"), marked("link_in_text"));
+  assert.deepEqual(checkContent({ ...patient, "Phone Number": "7035550142 https://spam.example" }), marked("link_in_text"));
+  assert.deepEqual(say("a".repeat(30)), marked("bot_pattern"));
+  assert.deepEqual(checkContent({ ...patient, "Full Name": "Win $1000 now 123" }), marked("bad_name"));
+  assert.deepEqual(checkContent({ ...patient, "Phone Number": "12" }), marked("bad_phone"));
+  assert.deepEqual(checkContent({ ...patient, "Phone Number": "000000000000" }), marked("bad_phone"));
 });
-test("bad name, email, phone and long messages are blocked", () => {
-  assert.equal(checkContent({ ...patient, "Full Name": "A" }), "bad_name");
-  assert.equal(checkContent({ ...patient, "Full Name": "Win $1000 now 123" }), "bad_name");
-  assert.equal(checkContent({ ...patient, "Email Address": "not-an-email" }), "bad_email");
-  assert.equal(checkContent({ ...patient, "Phone Number": "12" }), "bad_phone");
-  assert.equal(checkContent({ ...patient, "Phone Number": "000000000000" }), "bad_phone");
-  assert.equal(checkContent({ ...patient, Comments: "word ".repeat(500) }), "message_too_long");
+test("clear spam is blocked", () => {
+  for (const c of [
+    "We offer SEO and backlinks to rank higher",
+    "Привет, предлагаем backlinks для сайта",
+    "I'm a developer doing white-label builds for agencies. Happy to start with a paid test.",
+    "I came across your website. We can help you reach\r\nthe first page of Google.",
+    "Our crypto trading bot turns $250 into $4,870",
+  ])
+    assert.deepEqual(say(c), blocked("spam_words"), c);
+  assert.deepEqual(say("<a href=x>hi</a>"), blocked("bot_pattern"));
+  assert.deepEqual(say("[url=x]hi[/url]"), blocked("bot_pattern"));
+  for (const n of ["www.seo-deals.net", "Backlinks Casino Deals"]) assert.deepEqual(checkContent({ ...patient, "Full Name": n }), blocked("spam_words"), n);
+  assert.deepEqual(checkContent({ ...patient, "Email Address": "not-an-email" }), blocked("bad_email"));
+  assert.deepEqual(say("word ".repeat(2500)), blocked("message_too_long"));
 });
 
-test("per-IP limit: the 4th submission in a day is blocked, another IP is not", () => {
-  for (let i = 0; i < 3; i++) assert.equal(submit(), null);
-  assert.equal(submit(), "rate_limit");
+test("per-IP limit: ten people behind one address in an hour, not eleven", () => {
+  for (let i = 0; i < 10; i++) assert.equal(submit(), null);
+  assert.deepEqual(submit(), blocked("rate_limit"));
   assert.equal(submit({ ip: "198.51.100.9" }), null);
-  assert.equal(submit({ now: T0 + 25 * 3600 * 1000, token: issueToken(T0 + 24 * 3600 * 1000, env)! }), null);
+  assert.equal(submit({ now: T0 + 2 * 3600 * 1000, token: issueToken(T0 + 3600 * 1000, env)! }), null);
 });
 
-test("blocked submissions are logged without personal details", () => {
+test("blocked and marked submissions are logged without personal details", () => {
   const lines: string[] = [];
   const orig = console.warn;
   console.warn = (m: string) => lines.push(m);
   try {
     submit({ honeypot: "x" });
+    submit({ fields: { ...patient, "Phone Number": "12" } });
   } finally {
     console.warn = orig;
   }
-  assert.equal(lines.length, 1);
+  assert.equal(lines.length, 2);
   assert.match(lines[0], /^\[form-guard\] blocked reason=honeypot/);
-  assert.ok(!lines[0].includes("203.0.113.7") && !lines[0].includes("maria"));
+  assert.match(lines[1], /^\[form-guard\] marked reason=bad_phone/);
+  assert.doesNotMatch(lines.join(), /203\.0\.113\.7|maria/i);
 });
 
 test("page markup gets the hidden fields and the token script, once per form", () => {
@@ -96,11 +152,4 @@ test("page markup gets the hidden fields and the token script, once per form", (
   assert.match(out, /name="website_url"[^>]*tabindex="-1"/);
   assert.match(out, /\/api\/form-token\//);
   assert.equal(withFormGuard("<body>no form</body>"), "<body>no form</body>");
-});
-
-test("a seller's pitch is blocked and a customer's request is not", async () => {
-  const { checkContent } = await import("../lib/form-guard.ts");
-  const base = { "Full Name": "Pat Smith", "Email Address": "pat@example.com", "Phone Number": "(703) 555-0199" };
-  assert.equal(checkContent({ ...base, Comments: "I'm a developer doing white-label builds for agencies. Happy to start with a paid test." }), "spam_words");
-  assert.equal(checkContent({ ...base, Comments: "I chipped a front tooth last night. Can someone call me this morning?" }), null);
 });

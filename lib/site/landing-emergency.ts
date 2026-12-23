@@ -118,8 +118,8 @@ export const VIDEO = `<script>(function(){var v=document.getElementById("vid");i
 
 export const SCRIPT = `<script>(function(){
 var d=document.getElementById("req"),f=document.getElementById("lp-form"),m=document.getElementById("lp-msg"),b=f.querySelector("button.go");
-function tok(){fetch("/api/form-token/",{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j&&j.token)f.querySelector("[name=ttr_ft]").value=j.token}).catch(function(){})}
-tok();setInterval(tok,5400000);
+function tok(){fetch("/api/form-token/",{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j&&j.token)f.querySelector("[name=ttr_ft]").value=j.token}).catch(function(){if(n++<4)setTimeout(tok,2000*n)})}
+var n=0;tok();setInterval(tok,5400000);
 document.querySelectorAll("[data-open]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();if(d.showModal)d.showModal();else d.setAttribute("open","")})});
 d.querySelector(".x").addEventListener("click",function(){d.close()});
 d.addEventListener("click",function(e){if(e.target===d)d.close()});
