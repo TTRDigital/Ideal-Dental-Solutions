@@ -125,11 +125,12 @@ d.querySelector(".x").addEventListener("click",function(){d.close()});
 d.addEventListener("click",function(e){if(e.target===d)d.close()});
 var t=document.querySelector(".ba .track");document.querySelectorAll(".ba .nav button").forEach(function(x){x.addEventListener("click",function(){t.scrollBy({left:(x.getAttribute("data-dir")==="1"?1:-1)*t.clientWidth*.8,behavior:"smooth"})})});
 var q=new URLSearchParams(location.search);["gclid","gbraid","wbraid","utm_source","utm_medium","utm_campaign","utm_term"].forEach(function(k){if(q.get(k)){var i=document.createElement("input");i.type="hidden";i.name="form_fields["+k+"]";i.value=q.get(k).slice(0,200);f.appendChild(i)}});
-f.addEventListener("submit",function(e){e.preventDefault();m.className="msg";m.textContent="";var rc=f.querySelector("[name=g-recaptcha-response]");if(rc&&!rc.value){m.className="msg err";m.textContent="Please tick \u201cI\u2019m not a robot\u201d and send again.";return}b.disabled=true;
+function say(c,t){m.className=c;m.textContent=t;m.scrollIntoView({block:"center"})}
+f.addEventListener("submit",function(e){e.preventDefault();m.className="msg";m.textContent="";var rc=f.querySelector("[name=g-recaptcha-response]");if(rc&&!rc.value){say("msg err","Please tick \u201cI\u2019m not a robot\u201d and send again.");return}b.disabled=true;
 var x=new FormData(f);fetch("/wp-admin/admin-ajax.php",{method:"POST",body:x,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){
-if(j&&j.success){m.className="msg ok";m.textContent="Thank you. We received your request and will call you back. If it cannot wait, call ${PHONE}.";f.reset();tok();try{window.gtag("event","generate_lead",{form_name:"emergency-landing",page_path:location.pathname,transport_type:"beacon"})}catch(z){}}
-else{m.className="msg err";m.textContent=(j&&j.data&&j.data.message)||"Something went wrong. Please call ${PHONE}.";b.disabled=false}
-}).catch(function(){m.className="msg err";m.textContent="Something went wrong. Please call ${PHONE}.";b.disabled=false})});
+if(j&&j.success){say("msg ok","Thank you. We received your request and will call you back. If it cannot wait, call ${PHONE}.");f.reset();tok();try{window.gtag("event","generate_lead",{form_name:"emergency-landing",page_path:location.pathname,transport_type:"beacon"})}catch(z){}}
+else{say("msg err",(j&&j.data&&j.data.message)||"Something went wrong. Please call ${PHONE}.");b.disabled=false}
+}).catch(function(){say("msg err","Something went wrong. Please call ${PHONE}.");b.disabled=false})});
 })();</script>`;
 
 export function emergencyLandingHtml(origin: string): string {
