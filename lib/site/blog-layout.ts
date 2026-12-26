@@ -8,7 +8,7 @@ import { blocks, clean, faqItems, isFaq, plainText, type Block } from "./ttr-des
  *
  * - each H2 starts a section, so it gets the heading style, its space and a line in the contents list;
  * - the opening paragraph is the short answer card ("In short"), when the post has no excerpt of its own;
- * - an H2 with question headings under it is the accordion;
+ * - an H2 with question headings under it is the accordion, with the article's closing words below it, not inside it;
  * - a numbered list is the numbered steps card.
  *
  * The words, their links and their order are the writer's. Only the page's look comes from here: the structured
@@ -47,6 +47,30 @@ export type FaqItem = { q: string; a: string };
 
 const joined = (list: Block[]) => list.map((b) => b.html).join("");
 
+const CLOSING =
+  /href="(?:tel:|[^"]*\/(?:appointment|contact))|\b(?:book|schedule|request) (?:an?|your)\b|\bgeneral information\b|\b(?:medical|dental) advice\b|\bnot a (?:diagnosis|substitute)\b/i;
+
+/** Text that sends people to an emergency room: it stays with its answer, and no appointment box follows it. */
+export const isUrgent = (html: string) => /\b911\b|\bemergenc|\burgent care\b|\btrouble breathing\b/i.test(plainText(html));
+
+/**
+ * Takes the article's closing words (an invitation to book, a disclaimer) out of the last answer. Without a heading of
+ * their own they follow it directly, and would be hidden with it. An answer always keeps its first block.
+ */
+function takeClosing(answer: Block[]): Block[] {
+  let at = answer.length;
+  while (at > 1 && answer[at - 1].tag === "p" && CLOSING.test(answer[at - 1].html) && !isUrgent(answer[at - 1].html)) at--;
+  return answer.splice(at);
+}
+
+const withoutComments = (html: string) => html.replace(/<!--[\s\S]*?-->/g, "").trim();
+
+/** The element the text opens with, or undefined when anything else (a picture, loose words) comes before it. */
+function opening(html: string): Element | undefined {
+  const first = outerElements(html)?.[0];
+  return first && !withoutComments(html.slice(0, first.start)) ? first : undefined;
+}
+
 /** Numbered lists of the section itself (not one inside another list) become the steps card. */
 function withSteps(html: string): string {
   const lists = (outerElements(html) || []).filter((e) => e.tag === "ol" && html.slice(e.start, e.openEnd) === "<ol>");
@@ -55,10 +79,15 @@ function withSteps(html: string): string {
 
 /**
  * The parts of an article saved as one run of text, or null when it has no H2 to divide it (it then prints as it is).
- * `answer` is the post's own short answer, if any; `byline` is the author line the page already prints at the top;
- * `accordion` prints question and answer pairs.
+ * `answer` is the post's own short answer, if any; `printed` is what the page already prints at the top (the title,
+ * then the author line), left out where the article opens with it; `accordion` prints question and answer pairs.
  */
-export function layoutArticle(html: string, opts: { answer: string; byline: string; accordion: (items: FaqItem[]) => string }): ArticleLayout | null {
+export function layoutArticle(html: string, opts: { answer: string; printed: string[]; accordion: (items: FaqItem[]) => string }): ArticleLayout | null {
+  html = html.replace(/<p>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, ""); // Empty lines in the editor.
+  for (const line of opts.printed) {
+    const first = opening(html);
+    if (first && plainText(html.slice(first.start, first.end)) === line) html = html.slice(first.end);
+  }
   const elements = outerElements(html);
   const heads = elements?.filter((e) => /^h[12]$/.test(e.tag)) || [];
   if (!elements || !heads.length) return null;
@@ -69,22 +98,20 @@ export function layoutArticle(html: string, opts: { answer: string; byline: stri
     const list = blocks(body);
     const faq = list && isFaq({ title, body: list }) ? faqItems(list) : null;
     if (!faq) return { title, html: withSteps(body) };
-    return { title, html: joined(faq.lead) + opts.accordion(faq.items.map((x) => ({ q: x.title, a: joined(x.body) }))) };
+    const closing = takeClosing(faq.items[faq.items.length - 1].body);
+    return { title, html: joined(faq.lead) + opts.accordion(faq.items.map((x) => ({ q: x.title, a: joined(x.body) }))) + joined(closing) };
   });
 
-  // The text before the first heading: its first paragraph is the short answer.
+  // The text before the first heading: its first paragraph is the short answer, unless it only names a reviewer.
   let lead = html.slice(0, heads[0].start);
   let answer = opts.answer;
-  const opening = () => outerElements(lead)?.[0];
-  const first = opening();
-  if (first && plainText(lead.slice(0, first.end)) === opts.byline) lead = lead.slice(first.end);
-  const p = opening();
+  const p = opening(lead);
   if (p?.tag === "p") {
-    const words = plainText(lead.slice(0, p.end));
-    if (words && (!answer || plainText(answer) === words)) {
-      answer = lead.slice(0, p.end);
+    const words = plainText(lead.slice(p.start, p.end));
+    if (words && !/^(?:medically )?(?:reviewed|written) by\b/i.test(words) && (!answer || plainText(answer) === words)) {
+      answer = lead.slice(p.start, p.end);
       lead = lead.slice(p.end);
     }
   }
-  return { answer, sections: [...(plainText(lead) || /<img\b/i.test(lead) ? [{ title: "", html: withSteps(lead) }] : []), ...sections] };
+  return { answer, sections: [...(withoutComments(lead) ? [{ title: "", html: withSteps(lead) }] : []), ...sections] };
 }

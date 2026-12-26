@@ -3,7 +3,7 @@ import { escapeAttr, escapeHtml } from "../render/html.ts";
 import { renderPortableText, type PtBlock } from "../render/portableText.ts";
 import type { Seo } from "../render/seo.ts";
 import type { PageDoc, Resolved } from "./render.ts";
-import { layoutArticle, type ArticleLayout, type FaqItem } from "./blog-layout.ts";
+import { isUrgent, layoutArticle, type ArticleLayout, type FaqItem } from "./blog-layout.ts";
 import { applyAdditionToPost, hasAddition, withAddition, type PageAdditionDoc } from "../content-page.ts";
 
 /**
@@ -317,19 +317,20 @@ function layoutOf(p: BlogPost): ArticleLayout {
   const [only, ...more] = p.sections;
   const found =
     only && !only.heading && !more.length
-      ? layoutArticle(only.html, { answer: p.answer, byline: `By ${AUTHOR.name}`, accordion: (items) => `<div class="ib-faqs">${accordion(items)}</div>` })
+      ? layoutArticle(only.html, { answer: p.answer, printed: [p.title, `By ${AUTHOR.name}`], accordion: (items) => `<div class="ib-faqs">${accordion(items)}</div>` })
       : null;
   return found || { answer: p.answer, sections: p.sections.map((s) => ({ title: escapeHtml(s.heading), html: s.html })) };
 }
 
-/** Sections with an address for the contents list: the heading's words, numbered when two headings share them. */
+/** Sections with an address for the contents list: the heading's words, numbered when the page already has that one. */
 function withIds(sections: ArticleLayout["sections"]) {
-  const seen = new Map<string, number>();
+  const taken = new Set(["main", "toc-title", "related-title", "author-title", "more-posts"]);
   return sections.map((s) => {
-    const id = slugId(strip(s.title));
-    const n = (seen.get(id) || 0) + 1;
-    seen.set(id, n);
-    return { ...s, id: n > 1 ? `${id}-${n}` : id };
+    const words = slugId(strip(s.title)) || "section";
+    let id = words;
+    for (let n = 2; taken.has(id); n++) id = `${words}-${n}`;
+    taken.add(id);
+    return { ...s, id };
   });
 }
 
@@ -345,11 +346,14 @@ function postDoc(p: BlogPost): PageDoc {
 
   const layout = layoutOf(p);
   const parts = withIds(layout.sections);
-  const toc = [...parts.filter((s) => s.title).map((s) => ({ id: s.id, label: s.title.replace(/<[^>]+>/g, "") })), ...(p.faq.length ? [{ id: "faq", label: "Frequently asked questions" }] : [])];
+  const toc = [...parts.filter((s) => strip(s.title)).map((s) => ({ id: s.id, label: s.title.replace(/<[^>]+>/g, "") })), ...(p.faq.length ? [{ id: "faq", label: "Frequently asked questions" }] : [])];
   const tocList = `<ol class="ib-toc-list">${toc.map((t, i) => `<li><a href="#${t.id}"><span aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>${t.label}</a></li>`).join("")}</ol>`;
 
-  // The call-to-action band sits after the third section (the fourth in long posts), as in the TTR design.
-  const ctaAfter = Math.min(parts.length, parts.length >= 6 ? 4 : 3) - 1;
+  // The call-to-action band sits after the third section (the fourth in long posts), as in the TTR design; later when
+  // that section sends people to an emergency room, and at the end when every later one does.
+  const usual = Math.min(parts.length, parts.length >= 6 ? 4 : 3) - 1;
+  const calm = parts.findIndex((s, i) => i >= usual && !isUrgent(`${s.title} ${s.html}`));
+  const ctaAfter = calm < 0 ? parts.length - 1 : calm;
   const sections = parts
     .map(
       (s, i) => `${
