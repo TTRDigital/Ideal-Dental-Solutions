@@ -300,7 +300,7 @@ ${FAIRFAX_RESOURCES}`,
       {
         kind: "text",
         heading: "Dental Care Tysons Patients Look For Most",
-        html: `<p>These are the services people in Tysons search for most often. Each link has the details:</p>
+        html: `<p>We provide these services for patients in Tysons. Each link has the details:</p>
 <ul>
 <li>${S.gumGraft} for receding gums, and ${S.gumDisease}</li>
 <li>${S.fillings} and ${S.bonding}</li>
@@ -438,7 +438,7 @@ ${FAIRFAX_RESOURCES.replace(/<li>The county's (<a [^>]+>Medical Care for Childre
       {
         kind: "text",
         heading: "Dental Care Falls Church Patients Look For",
-        html: `<p>Gum graft surgery is one of the services people in Falls Church search for most often. We provide:</p>
+        html: `<p>For patients from Falls Church, we provide:</p>
 <ul>
 <li>${S.gumGraft} for receding gums and exposed roots</li>
 <li>${S.gumDisease} and deep cleanings</li>
