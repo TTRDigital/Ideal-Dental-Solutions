@@ -5,6 +5,7 @@ import { renderDocument, type ArchiveDoc, type PageDoc, type Resolved } from "@/
 import { optimizeHtml } from "@/lib/site/optimize";
 import { seoPass } from "@/lib/site/seo-pass";
 import { withoutArlington } from "@/lib/site/arlington";
+import { mendPage } from "@/lib/site/page-mends";
 import { resolveBlog, resolvePostDraft, type PostDraft } from "@/lib/site/blog";
 import { ADDITION_QUERY, PAGE_QUERY, POST_QUERY, previewMiss } from "@/lib/site/preview-query";
 import { hasAddition, withAddition, type PageAdditionDoc } from "@/lib/content-page";
@@ -137,6 +138,7 @@ export async function GET(req: Request) {
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || site.settings.siteUrl || "https://idealdentalsolutions.com").replace(/\/$/, "");
   let html = withoutArlington(seoPass(optimizeHtml(renderDocument(resolved, site.data, clean, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() }))));
   html = html.replace("</head>", `<meta name="robots" content="noindex, nofollow"></head>`);
+  html = mendPage(html, clean);
   // The client editing bar on every review link (TTR-3355).
   html = withReviewBar(html, true);
   // The portal's "Edit my website" bar on the drafts preview (TTR-5113). Acts only with a #ttr-edit= token.
