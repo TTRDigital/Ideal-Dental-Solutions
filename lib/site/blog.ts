@@ -3,6 +3,7 @@ import { escapeAttr, escapeHtml } from "../render/html.ts";
 import { renderPortableText, type PtBlock } from "../render/portableText.ts";
 import type { Seo } from "../render/seo.ts";
 import type { PageDoc, Resolved } from "./render.ts";
+import { isUrgent, layoutArticle, type ArticleLayout, type FaqItem } from "./blog-layout.ts";
 import { applyAdditionToPost, hasAddition, withAddition, type PageAdditionDoc } from "../content-page.ts";
 
 /**
@@ -300,6 +301,39 @@ const ctaButtons = () => `<div class="ib-cta-buttons">
 \t<a class="ib-phone" href="${PHONE_HREF}">${icon("phone", "ib-icon-sm")}${PHONE}</a>
 </div>`;
 
+/** Questions as the accordion, the first answer open. */
+const accordion = (items: FaqItem[]) =>
+  items
+    .map(
+      (f, i) => `<details class="ib-faq ib-cardbox"${i === 0 ? " open" : ""}>
+\t<summary><h3>${f.q}</h3><span class="ib-toggle" aria-hidden="true"></span></summary>
+\t<div class="ib-faq-answer">${f.a}</div>
+</details>`,
+    )
+    .join("\n");
+
+/** The short answer and sections as printed. A Sanity post is one run of text: its own headings divide it. */
+function layoutOf(p: BlogPost): ArticleLayout {
+  const [only, ...more] = p.sections;
+  const found =
+    only && !only.heading && !more.length
+      ? layoutArticle(only.html, { answer: p.answer, printed: [p.title, `By ${AUTHOR.name}`], accordion: (items) => `<div class="ib-faqs">${accordion(items)}</div>` })
+      : null;
+  return found || { answer: p.answer, sections: p.sections.map((s) => ({ title: escapeHtml(s.heading), html: s.html })) };
+}
+
+/** Sections with an address for the contents list: the heading's words, numbered when the page already has that one. */
+function withIds(sections: ArticleLayout["sections"]) {
+  const taken = new Set(["main", "toc-title", "related-title", "author-title", "more-posts"]);
+  return sections.map((s) => {
+    const words = slugId(strip(s.title)) || "section";
+    let id = words;
+    for (let n = 2; taken.has(id); n++) id = `${words}-${n}`;
+    taken.add(id);
+    return { ...s, id };
+  });
+}
+
 /* ---------------- post page ---------------- */
 
 function postDoc(p: BlogPost): PageDoc {
@@ -310,17 +344,22 @@ function postDoc(p: BlogPost): PageDoc {
   const modified = p.modified || p.published;
   const mins = minutes(p);
 
-  const toc = [...p.sections.filter((s) => s.heading).map((s) => ({ id: slugId(s.heading), label: s.heading })), ...(p.faq.length ? [{ id: "faq", label: "Frequently asked questions" }] : [])];
-  const tocList = `<ol class="ib-toc-list">${toc.map((t, i) => `<li><a href="#${t.id}"><span aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>${escapeHtml(t.label)}</a></li>`).join("")}</ol>`;
+  const layout = layoutOf(p);
+  const parts = withIds(layout.sections);
+  const toc = [...parts.filter((s) => strip(s.title)).map((s) => ({ id: s.id, label: s.title.replace(/<[^>]+>/g, "") })), ...(p.faq.length ? [{ id: "faq", label: "Frequently asked questions" }] : [])];
+  const tocList = `<ol class="ib-toc-list">${toc.map((t, i) => `<li><a href="#${t.id}"><span aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>${t.label}</a></li>`).join("")}</ol>`;
 
-  // The call-to-action band sits after the third section (the fourth in long posts), as in the TTR design.
-  const ctaAfter = Math.min(p.sections.length, p.sections.length >= 6 ? 4 : 3) - 1;
-  const sections = p.sections
+  // The call-to-action band sits after the third section (the fourth in long posts), as in the TTR design; later when
+  // that section sends people to an emergency room, and at the end when every later one does.
+  const usual = Math.min(parts.length, parts.length >= 6 ? 4 : 3) - 1;
+  const calm = parts.findIndex((s, i) => i >= usual && !isUrgent(`${s.title} ${s.html}`));
+  const ctaAfter = calm < 0 ? parts.length - 1 : calm;
+  const sections = parts
     .map(
       (s, i) => `${
-        s.heading
-          ? `<section aria-labelledby="${slugId(s.heading)}">
-\t<h2 id="${slugId(s.heading)}" class="ib-h2">${escapeHtml(s.heading)}</h2>
+        s.title
+          ? `<section aria-labelledby="${s.id}">
+\t<h2 id="${s.id}" class="ib-h2">${s.title}</h2>
 \t${s.html}
 </section>`
           : `<section>
@@ -344,14 +383,7 @@ function postDoc(p: BlogPost): PageDoc {
 </aside>`
     : "";
 
-  const faq = p.faq
-    .map(
-      (f, i) => `<details class="ib-faq ib-cardbox"${i === 0 ? " open" : ""}>
-\t<summary><h3>${escapeHtml(f.q)}</h3><span class="ib-toggle" aria-hidden="true"></span></summary>
-\t<div class="ib-faq-answer">${f.a}</div>
-</details>`,
-    )
-    .join("\n");
+  const faq = accordion(p.faq.map((f) => ({ q: escapeHtml(f.q), a: f.a })));
 
   const others = sorted()
     .filter((o) => o.slug !== p.slug)
@@ -376,8 +408,8 @@ function postDoc(p: BlogPost): PageDoc {
 <div class="ib-paper">
 \t<div class="ib-box ib-layout">
 \t\t<div class="ib-main">
-\t\t\t${p.answer ? `<div class="ib-inshort ib-cardbox"><div class="ib-eyebrow">In short</div>${p.answer}</div>` : ""}
-\t\t\t<details class="ib-toc ib-toc-mobile ib-cardbox"><summary><span class="ib-eyebrow">In this article</span><span class="ib-toggle" aria-hidden="true"></span></summary><nav aria-label="In this article">${tocList}</nav></details>
+\t\t\t${layout.answer ? `<div class="ib-inshort ib-cardbox"><div class="ib-eyebrow">In short</div>${layout.answer}</div>` : ""}
+\t\t\t${toc.length ? `<details class="ib-toc ib-toc-mobile ib-cardbox"><summary><span class="ib-eyebrow">In this article</span><span class="ib-toggle" aria-hidden="true"></span></summary><nav aria-label="In this article">${tocList}</nav></details>` : ""}
 \t\t\t${facts}
 \t\t\t<div class="ib-body">
 ${sections}
@@ -420,7 +452,7 @@ ${sources ? `\t\t\t\t<h2 class="ib-eyebrow">Sources</h2>\n\t\t\t\t<ul>${sources}
 \t\t</div>
 \t\t<aside class="ib-side" aria-label="In this article">
 \t\t\t<div class="ib-sticky">
-\t\t\t\t<nav class="ib-toc ib-cardbox" aria-labelledby="toc-title"><div id="toc-title" class="ib-eyebrow">In this article</div>${tocList}</nav>
+\t\t\t\t${toc.length ? `<nav class="ib-toc ib-cardbox" aria-labelledby="toc-title"><div id="toc-title" class="ib-eyebrow">In this article</div>${tocList}</nav>` : ""}
 \t\t\t\t<div class="ib-sidecta">
 \t\t\t\t\t<p class="ib-strong">Want to talk it through?</p>
 \t\t\t\t\t<p>The first visit is an exam and a conversation about your options.</p>
@@ -646,6 +678,7 @@ const STYLE = `<style id="ib-blog-css">
 .ib-toc-mobile summary,.ib-faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer;list-style:none}
 .ib-toc-mobile summary{min-height:56px;padding:12px 16px}
 .ib-toc-mobile summary::-webkit-details-marker,.ib-faq summary::-webkit-details-marker{display:none}
+.ib summary:focus-visible{outline:2px solid var(--od);outline-offset:2px;border-radius:10px}
 .ib-toc-mobile nav{padding:0 12px 12px}
 .ib .ib-toc-list{list-style:none;padding:0;margin-top:12px}
 .ib .ib-toc-mobile .ib-toc-list{margin-top:0}
