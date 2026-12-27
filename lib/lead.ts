@@ -10,6 +10,8 @@ import "server-only";
 export type Lead = {
   /** The spam filter was not sure (lib/form-guard.ts): delivered as usual, but marked. */
   possibleSpam?: boolean;
+  /** The robot check could not run, or got no answer (lib/recaptcha.ts): delivered as usual, but marked. */
+  unverified?: boolean;
   form: string;
   fields: Record<string, string>;
   page: string;
@@ -82,7 +84,7 @@ export async function deliverLead(lead: Lead) {
         body: JSON.stringify({
           source: "Website form",
           form: lead.form,
-          tags: ["website-lead", ...(lead.tag ? [lead.tag] : []), ...(lead.possibleSpam ? ["possible-spam"] : [])],
+          tags: ["website-lead", ...(lead.tag ? [lead.tag] : []), ...(lead.possibleSpam ? ["possible-spam"] : []), ...(lead.unverified ? ["not-verified"] : [])],
           submitted_at: new Date().toISOString(),
           name,
           first_name: first || "",
@@ -114,8 +116,8 @@ export async function deliverLead(lead: Lead) {
           from: clean(process.env.LEAD_EMAIL_FROM) || "Ideal Dental Solutions Website <onboarding@resend.dev>",
           to: to.split(/[,;]\s*/),
           reply_to: email || undefined,
-          subject: `${lead.possibleSpam ? "[Possible spam] " : ""}New ${lead.form || "website"} submission${name ? ` from ${name}` : ""}`,
-          html: `${lead.possibleSpam ? "<p><b>The website's spam filter was not sure about this message. It may be from a real patient, so please read it.</b></p>" : ""}<p>New submission on <a href="${esc(lead.page)}">${esc(lead.page)}</a></p><table>${rows}</table>`,
+          subject: `${lead.possibleSpam ? "[Possible spam] " : ""}${lead.unverified ? "[Not verified] " : ""}New ${lead.form || "website"} submission${name ? ` from ${name}` : ""}`,
+          html: `${lead.possibleSpam ? "<p><b>The website's spam filter was not sure about this message. It may be from a real patient, so please read it.</b></p>" : ""}${lead.unverified ? "<p><b>The \"I'm not a robot\" check was not completed for this message. That happens to real patients too, so please read it.</b></p>" : ""}<p>New submission on <a href="${esc(lead.page)}">${esc(lead.page)}</a></p><table>${rows}</table>`,
         }),
       }),
     );
