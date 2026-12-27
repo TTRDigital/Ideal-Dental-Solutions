@@ -10,6 +10,8 @@
  * request, and any claim about results. Standalone (no menu to leave by), noindex, and not in the sitemap.
  */
 
+import { RECAPTCHA_ASK, RECAPTCHA_UNANSWERED } from "../recaptcha.ts";
+
 export const PHONE = "(703) 442-0442";
 export const TEL = "tel:+17034420442";
 export const ADDRESS = "8280 Greensboro Drive, Unit 105, McLean, VA 22102";
@@ -116,7 +118,7 @@ textarea{min-height:84px;resize:vertical}
 
 export const VIDEO = `<script>(function(){var v=document.getElementById("vid");if(!v||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))return;var id=v.getAttribute("data-id");function go(){var f=document.createElement("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&controls=0&modestbranding=1&playsinline=1&rel=0&disablekb=1&iv_load_policy=3";f.setAttribute("allow","autoplay;encrypted-media");f.setAttribute("title","Ideal Dental Solutions");f.setAttribute("aria-hidden","true");f.tabIndex=-1;f.onload=function(){setTimeout(function(){v.className="vid on"},700)};v.appendChild(f)}if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();</script>`;
 
-export const SCRIPT = `<script>(function(){
+export const SCRIPT = `${RECAPTCHA_UNANSWERED}<script>(function(){
 var d=document.getElementById("req"),f=document.getElementById("lp-form"),m=document.getElementById("lp-msg"),b=f.querySelector("button.go");
 function tok(){fetch("/api/form-token/",{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j&&j.token)f.querySelector("[name=ttr_ft]").value=j.token}).catch(function(){if(n++<4)setTimeout(tok,2000*n)})}
 var n=0;tok();setInterval(tok,5400000);
@@ -126,11 +128,12 @@ d.addEventListener("click",function(e){if(e.target===d)d.close()});
 var t=document.querySelector(".ba .track");document.querySelectorAll(".ba .nav button").forEach(function(x){x.addEventListener("click",function(){t.scrollBy({left:(x.getAttribute("data-dir")==="1"?1:-1)*t.clientWidth*.8,behavior:"smooth"})})});
 var q=new URLSearchParams(location.search);["gclid","gbraid","wbraid","utm_source","utm_medium","utm_campaign","utm_term"].forEach(function(k){if(q.get(k)){var i=document.createElement("input");i.type="hidden";i.name="form_fields["+k+"]";i.value=q.get(k).slice(0,200);f.appendChild(i)}});
 function say(c,t){m.className=c;m.textContent=t;m.scrollIntoView({block:"center"})}
-f.addEventListener("submit",function(e){e.preventDefault();m.className="msg";m.textContent="";var rc=f.querySelector("[name=g-recaptcha-response]");if(rc&&!rc.value){say("msg err","Please tick \u201cI\u2019m not a robot\u201d and send again.");return}b.disabled=true;
+function bad(t){say("msg err",t);b.disabled=false;try{window.grecaptcha.reset()}catch(z){}}
+f.addEventListener("submit",function(e){e.preventDefault();m.className="msg";m.textContent="";var rc=f.querySelector("[name=g-recaptcha-response]");if(rc&&!rc.value&&!f.querySelector("[name=ttr_rc]").value){say("msg err","${RECAPTCHA_ASK}");return}b.disabled=true;
 var x=new FormData(f);fetch("/wp-admin/admin-ajax.php",{method:"POST",body:x,credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){
 if(j&&j.success){say("msg ok","Thank you. We received your request and will call you back. If it cannot wait, call ${PHONE}.");f.reset();tok();try{window.gtag("event","generate_lead",{form_name:"emergency-landing",page_path:location.pathname,transport_type:"beacon"})}catch(z){}}
-else{say("msg err",(j&&j.data&&j.data.message)||"Something went wrong. Please call ${PHONE}.");b.disabled=false}
-}).catch(function(){say("msg err","Something went wrong. Please call ${PHONE}.");b.disabled=false})});
+else bad((j&&j.data&&j.data.message)||"Something went wrong. Please call ${PHONE}.")
+}).catch(function(){bad("Something went wrong. Please call ${PHONE}.")})});
 })();</script>`;
 
 export function emergencyLandingHtml(origin: string): string {

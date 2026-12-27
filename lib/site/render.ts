@@ -3,6 +3,7 @@ import { searchCard, searchPagination } from "../render/blocksy.ts";
 import { escapeHtml } from "../render/html.ts";
 import { renderSeo, type Seo } from "../render/seo.ts";
 import { renderTpl, type Fields, type RenderContext } from "../render/template.ts";
+import { RECAPTCHA_UNANSWERED } from "../recaptcha.ts";
 import { designTtrContent, isTtrNewPage, withDesignMark } from "./ttr-design.ts";
 
 /**
@@ -78,7 +79,7 @@ const RECAPTCHA_ON_FOCUS =
   `<script id="recaptcha-on-focus">(function(){var d=0;function l(e){var f=e.target&&e.target.closest&&e.target.closest("form");` +
   `if(d||!f||!f.querySelector(".elementor-g-recaptcha"))return;d=1;var s=document.createElement("script");s.id="elementor-recaptcha-api-js";` +
   `s.async=true;s.src="https://www.google.com/recaptcha/api.js?render=explicit&ver=4.3.0";document.head.appendChild(s)}` +
-  `["focusin","pointerdown","touchstart"].forEach(function(t){document.addEventListener(t,l,{passive:true})})})();</script>\n`;
+  `["focusin","pointerdown","touchstart"].forEach(function(t){document.addEventListener(t,l,{passive:true})})})();</script>\n${RECAPTCHA_UNANSWERED}\n`;
 
 function applyRecaptcha(html: string, siteKey: string | undefined) {
   if (siteKey === undefined) return html;

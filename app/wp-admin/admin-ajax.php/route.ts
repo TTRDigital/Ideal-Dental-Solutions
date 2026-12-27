@@ -1,6 +1,6 @@
 import { getSite } from "@/lib/site/data";
 import { deliverLead } from "@/lib/lead";
-import { checkRecaptcha } from "@/lib/recaptcha";
+import { checkRecaptcha, RECAPTCHA_ASK } from "@/lib/recaptcha";
 import { clientIp, guardSubmission, type BlockReason } from "@/lib/form-guard";
 import formFields from "@/content/form-fields.json";
 
@@ -68,14 +68,15 @@ export async function POST(req: Request) {
   // Honeypot fields (Elementor "honeypot" type) must stay empty.
   if (Object.entries(fields).some(([k, v]) => /honeypot/i.test(k) && v)) return notSent("honeypot");
 
-  // reCAPTCHA checkbox (lib/recaptcha.ts): Google must confirm the ticked box for this site.
-  const refused = await checkRecaptcha(str("g-recaptcha-response") || null, ip);
-  if (refused) {
-    console.warn(`[recaptcha] refused reason=${refused} form=${setting?.name || `${postId}:${formId}`}`);
-    return reply({ success: false, data: { message: "Please tick “I'm not a robot” and try again. If it keeps failing, call us at (703) 442-0442.", errors: [], data: [] } });
+  // reCAPTCHA checkbox (lib/recaptcha.ts): Google must confirm the ticked box for this site, unless the check could not run.
+  const recaptcha = await checkRecaptcha(str("g-recaptcha-response") || null, str("ttr_rc"), ip);
+  if (recaptcha) console.warn(`[recaptcha] ${recaptcha.action === "refuse" ? "refused" : "unverified"} reason=${recaptcha.reason} form=${setting?.name || `${postId}:${formId}`}`);
+  if (recaptcha?.action === "refuse") {
+    const message = recaptcha.reason === "missing_token" && str("ttr_rc") !== "works" ? RECAPTCHA_ASK : "Sorry, your message was not sent. Please tick “I'm not a robot” again and send it again, or call us at (703) 442-0442.";
+    return reply({ success: false, data: { message, errors: [], data: [] } });
   }
 
-  const delivered = await deliverLead({ form: setting?.name || `${postId}:${formId}`, fields, page, tag: setting?.tag, possibleSpam: verdict?.action === "mark" });
+  const delivered = await deliverLead({ form: setting?.name || `${postId}:${formId}`, fields, page, tag: setting?.tag, possibleSpam: verdict?.action === "mark", unverified: recaptcha?.action === "unverified" });
   if (!delivered) {
     return reply({ success: false, data: { message: "Something went wrong. Please call us at (703) 442-0442.", errors: [], data: [] } });
   }

@@ -138,6 +138,16 @@ test("a message the spam filter was not sure about is delivered with a tag and s
   });
 });
 
+test("a message whose robot check could not run is delivered with a tag of its own and says so in the email", async () => {
+  await withEnv({ GHL_WEBHOOK_URL: "http://127.0.0.1:9/mock-hook", RESEND_API_KEY: "re_test", LEAD_EMAIL_TO: "a@example.com" }, async (calls) => {
+    assert.equal(await deliverLead({ ...LEAD, unverified: true }), true);
+    const [crm, mail] = calls.map((c) => JSON.parse(String(c.init.body)));
+    assert.deepEqual(crm.tags, ["website-lead", "contact-page", "not-verified"]);
+    assert.equal(mail.subject, "[Not verified] New Contact Us submission from Pat Q Example");
+    assert.match(mail.html, /check was not completed/);
+  });
+});
+
 test("a note beside the phone number does not spoil the number", async () => {
   await withEnv({ GHL_WEBHOOK_URL: "http://127.0.0.1:9/mock-hook" }, async (calls) => {
     const phones = {

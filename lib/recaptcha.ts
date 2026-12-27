@@ -9,6 +9,9 @@
  * from the hosts in RECAPTCHA_HOSTNAMES; each must also be listed under the key's domains in the reCAPTCHA
  * admin console, or Google shows "Invalid domain" there. RECAPTCHA_SITE_KEY overrides the site key; "off" removes
  * reCAPTCHA from the page and turns the server check off.
+ *
+ * Only an answer from Google can refuse a message for good. When the box can't give one (an ad blocker or an office
+ * network stops it, or it never answers), the message is delivered marked "not-verified": see RECAPTCHA_UNANSWERED.
  */
 
 const DEFAULT_SITE_KEY = "6Le8tSguAAAAAEPtlyu5mntgQIQD43g-H92mgeZW";
@@ -47,19 +50,54 @@ export function judgeRecaptcha(r: SiteVerify): string | null {
   return null;
 }
 
+/** How long after the first touch of the form a missing box counts as blocked, and how soon a second press counts as one. */
+const BOX_WAIT_MS = 8000;
+const PRESS_AGAIN_MS = 3000;
+
+/** What a visitor without a tick reads the first time: the next press goes through (see RECAPTCHA_UNANSWERED). */
+export const RECAPTCHA_ASK =
+  "Your message was not sent yet. Please tick “I'm not a robot” and send it again. If the box is missing or does not work, just press the button again, or call us at (703) 442-0442.";
+
 /**
- * Checks a token with Google. Returns null when the submission may go through, or the reason it may
- * not. Google unreachable: the lead is let through (a lost patient costs more than one spam lead).
+ * In the page: says in the hidden field ttr_rc why a message comes without a token, so that a visitor whose box can't
+ * work isn't asked for a tick for ever.
+ * - "no_box": Google has drawn no box, long after the visitor first touched the form.
+ * - "no_answer": a second press without a tick. The first one is answered with RECAPTCHA_ASK.
+ * - "works": the box has given a token on this page before, so it can again. Then only a new tick will do.
+ * It listens on document: after the script that holds early presses (on window, lib/site/form-guard-html.ts), and
+ * before the forms' own handlers. A program can claim the same, but the checks in lib/form-guard.ts still apply to it.
  */
-export async function checkRecaptcha(token: string | null, ip?: string | null, env: Env = process.env): Promise<string | null> {
+export const RECAPTCHA_UNANSWERED =
+  `<script>(function(){var touched=0,asked=0,works=false;` +
+  `["focusin","pointerdown"].forEach(function(t){document.addEventListener(t,function(e){if(!touched&&e.target.closest&&e.target.closest("form"))touched=Date.now()},{passive:true})});` +
+  `document.addEventListener("submit",function(e){var f=e.target,now=Date.now();if(!f.querySelector(".g-recaptcha,.elementor-g-recaptcha"))return;` +
+  `var r=f.querySelector("[name=g-recaptcha-response]"),i=f.querySelector("[name=ttr_rc]");` +
+  `if(!i){i=document.createElement("input");i.type="hidden";i.name="ttr_rc";f.appendChild(i)}` +
+  `if(r&&r.value)works=true;` +
+  `i.value=works?"works":!r&&touched&&now-touched>${BOX_WAIT_MS}?"no_box":asked&&now-asked>${PRESS_AGAIN_MS}?"no_answer":"";` +
+  `if(!asked)asked=now},true)})();</script>`;
+
+/** null: deliver as usual. "refuse": no tick yet, or Google said no. "unverified": the check could not run, so deliver it marked. */
+export type RecaptchaVerdict = { action: "refuse" | "unverified"; reason: string } | null;
+
+/**
+ * Checks a token with Google. `unanswered` is what the page says when it has no token (ttr_rc, RECAPTCHA_UNANSWERED).
+ * Google unreachable or our key wrong: the lead is let through, marked (a lost patient costs more than one spam lead).
+ */
+export async function checkRecaptcha(token: string | null, unanswered: string, ip?: string | null, env: Env = process.env): Promise<RecaptchaVerdict> {
   const secret = recaptchaSecret(env);
   if (!secret) return null;
-  if (!token) return "missing_token";
+  if (!token) return /^no_(box|answer)$/.test(unanswered) ? { action: "unverified", reason: unanswered } : { action: "refuse", reason: "missing_token" };
   const body = new URLSearchParams({ secret, response: token, ...(ip ? { remoteip: ip } : {}) });
   try {
     const res = await fetch("https://www.google.com/recaptcha/api/siteverify", { method: "POST", body, signal: AbortSignal.timeout(6000) });
-    return judgeRecaptcha((await res.json()) as SiteVerify);
+    if (!res.ok) throw new Error(String(res.status));
+    const answer = (await res.json()) as SiteVerify;
+    // Google rejects our key, whatever the visitor did: refusing would turn everybody away.
+    if (answer["error-codes"]?.includes("invalid-input-secret")) return { action: "unverified", reason: "RECAPTCHA_SECRET_KEY_is_wrong" };
+    const reason = judgeRecaptcha(answer);
+    return reason ? { action: "refuse", reason } : null;
   } catch {
-    return null;
+    return { action: "unverified", reason: "google_unreachable" };
   }
 }
