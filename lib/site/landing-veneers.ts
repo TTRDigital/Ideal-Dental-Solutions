@@ -91,6 +91,7 @@ const LOOK_CSS = `
 .lite .v4vid{box-shadow:0 12px 40px rgba(0,0,0,.18)}
 .phero{position:relative;overflow:hidden;color:#fff;background:#222;height:min(86vh,720px);min-height:520px}.phero .strack{display:flex;height:100%;transition:transform .5s ease}.phero .slide{flex:0 0 100%;height:100%}.phero .slide img{display:block;width:100%;height:100%;object-fit:cover}
 .phero .ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(15,10,12,.82),rgba(15,10,12,.35));display:flex;align-items:flex-end}.phero .ov .w{padding-bottom:54px}.phero h1{font-size:34px;line-height:1.12;font-weight:700;margin:0 0 16px;max-width:760px}.phero h1 em{font-style:normal;color:#ff7a1a}.phero .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.phero.grow{height:auto;min-height:max(520px,min(86vh,720px))}.phero.grow .strack{position:absolute;inset:0;width:100%}.phero.grow .ov{position:relative;min-height:inherit}.phero.grow .ov .w{padding-top:28px}
 @media(min-width:860px){.phero h1{font-size:50px}}
 `;
 
@@ -134,7 +135,8 @@ function applyLook(html: string, look: VeneersLook, v: VeneersVariant, open: (l:
   const track = slidesHtml.match(/<div class="strack">[\s\S]*?<\/div><\/div>(?=\s*<div class="sover">)/)?.[0] ?? "";
   if (!track) return html;
   const sub = v.sub ? `<p style="font-size:19px;margin:0 0 18px;max-width:560px">${esc(v.sub)}</p>` : "";
-  const newHero = `<section class="phero" id="slides" aria-label="Photos of our McLean office">${track}<div class="ov"><div class="w"><h1>${v.h1}</h1>${sub}${emergencyNote(v)}<div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div></div></section>`;
+  // With the emergency words the photo grows with its text ("grow"), so a narrow phone never cuts the headline.
+  const newHero = `<section class="phero${v.emergency ? " grow" : ""}" id="slides" aria-label="Photos of our McLean office">${track}<div class="ov"><div class="w"><h1>${v.h1}</h1>${sub}${emergencyNote(v)}<div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div></div></section>`;
   const h2 = section(out, '<section class="v4h">');
   out = out.slice(0, h2.start) + newHero + out.slice(h2.end);
   const s2 = section(out, '<section class="slides"');

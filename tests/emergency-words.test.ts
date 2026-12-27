@@ -62,4 +62,7 @@ test("the emergency ad pages say it, the other ad pages don't", () => {
     assert.equal(veneersLandingHtml("", EMERGENCY_VARIANT, look).split(EMERGENCY).length, 4, look);
     for (const other of [VENEERS_VARIANT, GENERAL_VARIANT]) assert.ok(!veneersLandingHtml("", other, look).includes(EMERGENCY));
   }
+  // On the photo look the hero grows with the added words, or a narrow phone cuts the headline.
+  assert.ok(veneersLandingHtml("", EMERGENCY_VARIANT, "photo").includes('<section class="phero grow"'));
+  assert.ok(veneersLandingHtml("", GENERAL_VARIANT, "photo").includes('<section class="phero"'));
 });

@@ -11,7 +11,7 @@ export const EMERGENCY =
   "If swelling spreads into your face or neck, you have a fever with swelling, or you have trouble swallowing or breathing, go to an emergency room or call 911. Do not wait for a dental appointment.";
 
 const KNOCKED_OUT =
-  "Knocked out an adult tooth? Hold it by the part you chew with, not the root. If it is dirty, rinse it gently with milk, and do not scrub it. Put it back in the socket if you can, or keep it moist in milk or your own spit, and get to a dentist right away. If we are closed, go to an emergency room. Do not put a baby tooth back in.";
+  "Knocked out an adult tooth? Hold it by the part you chew with, not the root. If it is dirty, rinse it gently with milk or your own spit, and do not scrub it. If you can, put it back in the socket and bite gently on a clean cloth to hold it there. If you cannot, keep it in milk, or in a cup with your own spit. Get to a dentist right away. If we are closed, go to an emergency room. Do not put a baby tooth back in.";
 
 const after = (words: string): [string, string] => [words, `${words} ${EMERGENCY}`];
 
@@ -21,7 +21,7 @@ export const EMERGENCY_WORDS: [string, string][] = [
   after("Swelling in the gums, face, or jaw—especially alongside an abscess—is often a sign of serious infection requiring prompt action."),
   [
     "Contact us right away if you notice severe pain or swelling.",
-    `Contact us right away if you notice severe pain, pus, a fever without swelling, swelling that gets worse, or bleeding that does not slow with firm pressure on gauze. If the bleeding is heavy and we are closed, go to an emergency room.<br><br>${EMERGENCY}`,
+    `<br><br>${EMERGENCY}<br><br>Contact us right away if you notice severe pain, pus, a fever without swelling, swelling that gets worse, or bleeding that does not slow after 20 minutes of firm pressure on gauze. Go to an emergency room if heavy bleeding does not stop with firm pressure, or if you cannot reach us about bleeding or swelling.`,
   ],
   // /services/: "Do you treat dental emergencies?"
   [
