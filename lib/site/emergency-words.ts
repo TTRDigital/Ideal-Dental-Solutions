@@ -11,7 +11,7 @@ export const EMERGENCY =
   "If swelling spreads into your face or neck, you have a fever with swelling, or you have trouble swallowing or breathing, go to an emergency room or call 911. Do not wait for a dental appointment.";
 
 const KNOCKED_OUT =
-  "Knocked out an adult tooth? Hold it by the part you chew with, not the root. If it is dirty, rinse it gently with milk, and do not scrub it. Put it back in the socket if you can, or keep it in milk, and get to a dentist right away. If we are closed, go to an emergency room. Do not put a baby tooth back in.";
+  "Knocked out an adult tooth? Hold it by the part you chew with, not the root. If it is dirty, rinse it gently with milk, and do not scrub it. Put it back in the socket if you can, or keep it moist in milk or your own spit, and get to a dentist right away. If we are closed, go to an emergency room. Do not put a baby tooth back in.";
 
 const after = (words: string): [string, string] => [words, `${words} ${EMERGENCY}`];
 
@@ -28,9 +28,10 @@ export const EMERGENCY_WORDS: [string, string][] = [
     "If you’re experiencing a dental emergency, contact Ideal Dental Solutions right away and we’ll get you seen as soon as possible.",
     `If you’re experiencing a dental emergency, contact Ideal Dental Solutions right away and we’ll get you seen as soon as possible.<br><br>${EMERGENCY}<br><br>${KNOCKED_OUT}`,
   ],
-  // /services/restorative-dentistry/root-canal-therapy/ and /locations/mclean/root-canal-therapy/: "Pimples on the Gums"
+  // /services/restorative-dentistry/root-canal-therapy/ and /locations/mclean/root-canal-therapy/: "Pimples on the Gums", and the question about warning signs
   after("Small bumps or abscesses on the gums near an infected tooth indicate the presence of bacterial infection requiring prompt treatment."),
   after("Small bumps or abscesses near an infected tooth are a clear sign that professional evaluation is needed immediately."),
+  after("swelling or a pimple-like bump on the gums, and darkening of the tooth. If you notice any of these, schedule an evaluation at Ideal Dental Solutions right away."),
   // /tooth-extractions-tysons/: "Looking after yourself after an extraction"
   after("Your dental team would rather hear from you than have you wait and wonder."),
 ];
