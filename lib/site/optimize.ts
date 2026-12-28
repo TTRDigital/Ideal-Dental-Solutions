@@ -348,6 +348,8 @@ const TECH_PHOTOS =
 /** The home page's background video plays from our own file, not from YouTube (Kia, Dec 22; TTR-4679). */
 export const OWN_VIDEO = "/videos/ideal-dental-locations.mp4";
 export const OWN_POSTER = "/videos/ideal-dental-locations-poster.webp";
+/** The same video at 640 px for phones (TTR-5654: 2.4 MB instead of 4.5 MB; the home page weighed 6 MB on a phone). */
+export const OWN_VIDEO_PHONE = "/videos/ideal-dental-locations-640.mp4";
 const OWN_VIDEO_CSS =
   '<style id="own-video">.elementor-background-video-container .own-video{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none}</style>';
 
@@ -355,7 +357,7 @@ export function ownVideo(html: string) {
   if (html.includes('id="own-video"') || !html.includes("youtu.be\\/bgo-jxA1cKY")) return html;
   const embed = '<div class="elementor-background-video-embed" role="presentation"></div>';
   if (!html.includes(embed)) return html;
-  const video = `<video class="own-video" autoplay muted loop playsinline preload="metadata" poster="${OWN_POSTER}" aria-hidden="true" tabindex="-1"><source src="${OWN_VIDEO}" type="video/mp4"></video>`;
+  const video = `<video class="own-video" autoplay muted loop playsinline preload="metadata" poster="${OWN_POSTER}" aria-hidden="true" tabindex="-1"><source src="${OWN_VIDEO_PHONE}" type="video/mp4" media="(max-width: 767px)"><source src="${OWN_VIDEO}" type="video/mp4"></video>`;
   return html
     .replace(embed, video)
     .replace(/&quot;background_background&quot;:&quot;video&quot;,&quot;background_video_link&quot;:&quot;[^&]*?bgo-jxA1cKY[^&]*?&quot;,/, "")
