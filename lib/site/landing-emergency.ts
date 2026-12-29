@@ -120,6 +120,7 @@ export const SCRIPT = `<script>(function(){
 var d=document.getElementById("req"),f=document.getElementById("lp-form"),m=document.getElementById("lp-msg"),b=f.querySelector("button.go");
 function tok(){fetch("/api/form-token/",{cache:"no-store",credentials:"same-origin"}).then(function(r){return r.json()}).then(function(j){if(j&&j.token)f.querySelector("[name=ttr_ft]").value=j.token}).catch(function(){})}
 tok();setInterval(tok,5400000);
+try{var ss=window.sessionStorage;if(!ss.getItem("ids_u")){ss.setItem("ids_u",location.href);ss.setItem("ids_r",document.referrer||"")}f.querySelector("[name=ttr_u]").value=(ss.getItem("ids_u")||location.href).slice(0,1000);f.querySelector("[name=ttr_r]").value=(ss.getItem("ids_r")||"").slice(0,1000)}catch(z){}
 document.querySelectorAll("[data-open]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();if(d.showModal)d.showModal();else d.setAttribute("open","")})});
 d.querySelector(".x").addEventListener("click",function(){d.close()});
 d.addEventListener("click",function(e){if(e.target===d)d.close()});
@@ -164,7 +165,7 @@ export function emergencyLandingHtml(origin: string): string {
 <footer class="foot"><div class="w"><strong>Ideal Dental Solutions</strong> · ${ADDRESS} · <a href="${TEL}">${PHONE}</a><br><a href="/">idealdentalsolutions.com</a></div></footer>
 <div class="sticky"><a class="btn" href="${TEL}">Call ${PHONE}</a></div>
 <dialog id="req" aria-label="Request an appointment"><div class="card"><button type="button" class="x" aria-label="Close">&times;</button><h2>Request an appointment</h2>
-<form id="lp-form"><input type="hidden" name="action" value="elementor_pro_forms_send_form"><input type="hidden" name="post_id" value="314"><input type="hidden" name="form_id" value="4c3fd22"><input type="hidden" name="referer_title" value="Emergency landing page"><input type="hidden" name="ttr_ft" value="">
+<form id="lp-form" data-ttr-skip=""><input type="hidden" name="action" value="elementor_pro_forms_send_form"><input type="hidden" name="ttr_u" value=""><input type="hidden" name="ttr_r" value=""><input type="hidden" name="post_id" value="314"><input type="hidden" name="form_id" value="4c3fd22"><input type="hidden" name="referer_title" value="Emergency landing page"><input type="hidden" name="ttr_ft" value="">
 <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><input type="text" name="website_url" value="" tabindex="-1" autocomplete="off"></div>
 <label for="n">Full Name <b>*</b></label><input id="n" type="text" name="form_fields[full_name]" autocomplete="name" required>
 <label for="e">Email Address <b>*</b></label><input id="e" type="email" name="form_fields[email]" autocomplete="email" required>

@@ -62,7 +62,10 @@ export async function POST(req: Request) {
     return reply({ success: false, data: { message: "Please tick “I'm not a robot” and try again. If it keeps failing, call us at (703) 442-0442.", errors: [], data: [] } });
   }
 
-  const delivered = await deliverLead({ form: setting?.name || `${postId}:${formId}`, fields, page, tag: setting?.tag });
+  // The visitor goes with the lead so TTR OS gets its copy (lib/ttr-os-lead.ts): the forms carry the visit's landing address and
+  // referrer as ttr_u and ttr_r (lib/site/form-guard-html.ts), as the tracker sent them before the forms skipped it.
+  const visitor = { ip, userAgent: (req.headers.get("user-agent") || "").slice(0, 300), landing: str("ttr_u").slice(0, 1000), referrer: str("ttr_r").slice(0, 1000) };
+  const delivered = await deliverLead({ form: setting?.name || `${postId}:${formId}`, fields, page, tag: setting?.tag, visitor });
   if (!delivered) {
     return reply({ success: false, data: { message: "Something went wrong. Please call us at (703) 442-0442.", errors: [], data: [] } });
   }
