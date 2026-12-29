@@ -85,6 +85,10 @@ Every page the site already has renders byte for byte the same (`tests/ttr-desig
 
 On the home page only (Kia's review): the sections TTR OS adds show at the end of the page, after "Smile Reimagined", whatever their place in the CMS (the CMS order is unchanged); the first one shows the front desk photo (`office-lobby-web.jpg`); and no "The Art of Exceptional Smiles" call to action band is added after them (the header keeps the booking button and the phone number). The words are unchanged. `HOME` in `lib/site/ttr-design.ts`. The "Technology and Innovation" photos are at most 620px wide and 620px tall, whole and at their own proportions (`TECH_PHOTOS` in `lib/site/optimize.ts`).
 
+### When to go to an emergency room (Dec 2026)
+
+In rare cases a dental infection closes the airway, so a page that says "contact us" for swelling also says when to go to an emergency room. `lib/site/emergency-words.ts` holds the sentence and adds it to the exact old words as the CMS is read. A CMS text that mentions an emergency room itself is shown as written. The same words are in the built-in copy, two articles and the emergency ad pages. Never soften them without the dentist.
+
 ## Speed (lib/site/optimize.ts)
 
 Every page is rendered as WordPress printed it, then sped up on the way out (the CMS content and `npm run verify` are not affected):

@@ -6,6 +6,7 @@ import { redirects } from "@/redirects";
 import { apiVersion, dataset, projectId } from "@/sanity/env";
 import { blogPaths, POST_FIELDS, postFromSanity, type BlogPost, type PostDraft } from "./blog";
 import { PAGE_ADDITION_QUERY, type PageAdditionDoc } from "../content-page.ts";
+import { withEmergencyWords } from "./emergency-words";
 import { buildSiteData, normalizePath, resolvePath, resolveSearch, resolveSearchFrom, type SeedDoc } from "./local";
 import type { ArchiveDoc, PageDoc, Resolved, SearchPageDoc, SiteData } from "./render";
 import type { Seo } from "../render/seo";
@@ -26,7 +27,7 @@ async function sanity<T>(query: string, params: Record<string, unknown> = {}): P
       console.warn(`[sanity] ${res.status} for ${query.slice(0, 60)}`);
       return null;
     }
-    return ((await res.json()) as { result?: T }).result ?? null;
+    return withEmergencyWords(((await res.json()) as { result?: T }).result ?? null);
   } catch (err) {
     console.warn("[sanity] fetch failed", err);
     return null;

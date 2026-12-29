@@ -1,4 +1,5 @@
 import { SCRIPT, VIDEO, emergencyLandingHtml } from "./landing-emergency.ts";
+import { EMERGENCY } from "./emergency-words.ts";
 
 /**
  * The Google Ads landing page is the real home page, rendered by the same code as the home page, with a few
@@ -148,6 +149,8 @@ export function landingFromHome(home: string, variant: LandingVariant = FIRST_VA
   h = h.replace('<div class="elementor-background-video-container">', '<div class="lp-vid" id="vid" data-id="bgo-jxA1cKY"></div><div class="elementor-background-video-container">');
   // The technology photos only appear when a tab is picked: load them right away so none is missing on phones.
   h = h.replace(/(<img[^>]*class="[^"]*vyr-image-switch[^"]*"[^>]*?)\sloading="lazy"/g, "$1").replace(/(<img[^>]*?)\sloading="lazy"([^>]*vyr-image-switch)/g, "$1$2");
+  // When to go to an emergency room instead, right under the hero line.
+  h = h.replace(`Call ${PHONE} and tell us what is going on.</div>`, `$&<p style="max-width:640px;margin:12px 0 0;font:500 16px/1.5 Urbanist,sans-serif;color:#fff">${EMERGENCY}</p>`);
   h = insertAfterBeforeAfter(h, REVIEWS_HTML);
   h = h.replace("</head>", `${CSS}</head>`);
   h = h.replace(/<\/body>/, `${STICKY}${dialog()}${REVIEWS_JS}${VIDEO.replace('v.className="vid on"','v.className="lp-vid on"').replace('v.appendChild(f)','function fit(){var W=Math.max(v.clientWidth,v.clientHeight*16/9);f.style.width=W+"px";f.style.height=W*9/16+"px"}fit();addEventListener("resize",fit);v.appendChild(f);fit()')}<script async src="https://www.google.com/recaptcha/api.js"></script>${SCRIPT}</body>`);

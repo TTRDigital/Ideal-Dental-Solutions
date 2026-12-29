@@ -1,4 +1,5 @@
 import { PHONE, TEL, ADDRESS, MAPS, U, HOURS, CARDS, BA, STEPS, REVIEWS, FAQ, CSS, SCRIPT, esc, emergencyLandingHtml } from "./landing-emergency.ts";
+import { EMERGENCY } from "./emergency-words.ts";
 
 /**
  * Landing page version 4 for the Google Ads veneers campaign (Kia, Dec 21; TTR-4679): laid out like the campaign page the client likes
@@ -9,7 +10,9 @@ import { PHONE, TEL, ADDRESS, MAPS, U, HOURS, CARDS, BA, STEPS, REVIEWS, FAQ, CS
  * (stain resistance, minimal tooth alteration, how long they last), financing and "special offer", its own phone number, and its three process steps beyond the
  * site's own (Book Your Consultation, Transform Your Smile, Feel the Difference). Standalone, noindex, not in the sitemap.
  */
-export type VeneersVariant = { title: string; description: string; h1: string; sub?: string; steps?: [string, string][] };
+export type VeneersVariant = { title: string; description: string; h1: string; sub?: string; steps?: [string, string][];
+  /** When to go to an emergency room instead: under the headline, and with the answer to "What should I do first?" */
+  emergency?: string };
 /** The three campaign versions of this layout (Kia, Dec 21: "make it for our campaign, emergency dentist and general dentist one"). */
 export const VENEERS_VARIANT: VeneersVariant = { title: "Custom Porcelain Veneers in McLean, VA | Ideal Dental Solutions",
   description: "Porcelain veneers from Dr. Adili at Ideal Dental Solutions in McLean, near Tysons. See before and after photos, how it works, and call (703) 442-0442.",
@@ -18,7 +21,8 @@ export const VENEERS_VARIANT: VeneersVariant = { title: "Custom Porcelain Veneer
 export const EMERGENCY_VARIANT: VeneersVariant = { title: "Emergency Dentist in McLean, VA | Ideal Dental Solutions",
   description: "Need an emergency dentist in McLean or Tysons? Call Ideal Dental Solutions at (703) 442-0442 and tell us what is going on, or request an appointment online.",
   h1: "Need an <em>Emergency Dentist</em> in <em>McLean, VA</em>?", sub: "Call (703) 442-0442 and tell us what is going on. Our McLean office is near Tysons.",
-  steps: [["1. Call us", "Call (703) 442-0442 and tell us what is going on. Or ask for an appointment online."], ["2. Tell us what is going on", "Tooth pain, a broken tooth or another dental problem: tell us in your own words."], ["3. We tell you the next step", "We will tell you the next step."]] };
+  steps: [["1. Call us", "Call (703) 442-0442 and tell us what is going on. Or ask for an appointment online."], ["2. Tell us what is going on", "Tooth pain, a broken tooth or another dental problem: tell us in your own words."], ["3. We tell you the next step", "We will tell you the next step."]],
+  emergency: EMERGENCY };
 export const GENERAL_VARIANT: VeneersVariant = { title: "General Dentist in McLean, VA | Ideal Dental Solutions",
   description: "Looking for a general dentist in McLean or Tysons? Ideal Dental Solutions, Dr. Adili and the team. Call (703) 442-0442 or request an appointment online.",
   h1: "<em>General Dentistry</em> for You and Your Family in <em>McLean, VA</em>", sub: "Dr. Adili and the team at Ideal Dental Solutions are here to give you a smile you're genuinely proud of, done right the first time." };
@@ -87,8 +91,11 @@ const LOOK_CSS = `
 .lite .v4vid{box-shadow:0 12px 40px rgba(0,0,0,.18)}
 .phero{position:relative;overflow:hidden;color:#fff;background:#222;height:min(86vh,720px);min-height:520px}.phero .strack{display:flex;height:100%;transition:transform .5s ease}.phero .slide{flex:0 0 100%;height:100%}.phero .slide img{display:block;width:100%;height:100%;object-fit:cover}
 .phero .ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(15,10,12,.82),rgba(15,10,12,.35));display:flex;align-items:flex-end}.phero .ov .w{padding-bottom:54px}.phero h1{font-size:34px;line-height:1.12;font-weight:700;margin:0 0 16px;max-width:760px}.phero h1 em{font-style:normal;color:#ff7a1a}.phero .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.phero.grow{height:auto;min-height:max(520px,min(86vh,720px))}.phero.grow .strack{position:absolute;inset:0;width:100%}.phero.grow .ov{position:relative;min-height:inherit}.phero.grow .ov .w{padding-top:28px}
 @media(min-width:860px){.phero h1{font-size:50px}}
 `;
+
+const emergencyNote = (v: VeneersVariant) => (v.emergency ? `<p style="font-size:16px;line-height:1.5;margin:0 0 20px;max-width:560px">${esc(v.emergency)}</p>` : "");
 
 function section(html: string, startMarker: string): { start: number; end: number } {
   const start = html.indexOf(startMarker);
@@ -128,7 +135,8 @@ function applyLook(html: string, look: VeneersLook, v: VeneersVariant, open: (l:
   const track = slidesHtml.match(/<div class="strack">[\s\S]*?<\/div><\/div>(?=\s*<div class="sover">)/)?.[0] ?? "";
   if (!track) return html;
   const sub = v.sub ? `<p style="font-size:19px;margin:0 0 18px;max-width:560px">${esc(v.sub)}</p>` : "";
-  const newHero = `<section class="phero" id="slides" aria-label="Photos of our McLean office">${track}<div class="ov"><div class="w"><h1>${v.h1}</h1>${sub}<div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div></div></section>`;
+  // With the emergency words the photo grows with its text ("grow"), so a narrow phone never cuts the headline.
+  const newHero = `<section class="phero${v.emergency ? " grow" : ""}" id="slides" aria-label="Photos of our McLean office">${track}<div class="ov"><div class="w"><h1>${v.h1}</h1>${sub}${emergencyNote(v)}<div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div></div></section>`;
   const h2 = section(out, '<section class="v4h">');
   out = out.slice(0, h2.start) + newHero + out.slice(h2.end);
   const s2 = section(out, '<section class="slides"');
@@ -142,16 +150,17 @@ export function veneersLandingHtml(origin: string, v: VeneersVariant = VENEERS_V
 
 function buildVeneers(origin: string, v: VeneersVariant): string {
   const TITLE = v.title, DESCRIPTION = v.description, steps = v.steps ?? STEPS;
+  const questions = FAQ.map(([q, a]) => [q, v.emergency && q === "What should I do first?" ? `${a} ${v.emergency}` : a]);
   const open = (label: string, cls = "btn") => `<button type="button" class="${cls}" data-open>${label}</button>`;
   const dialog = emergencyLandingHtml(origin).match(/<dialog id="req"[\s\S]*?<\/dialog>/)?.[0] ?? "";
-  const faq = FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
-  const faqLd = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
+  const faq = questions.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("");
+  const faqLd = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
   return `<!DOCTYPE html><html lang="en-US"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(TITLE)}</title><meta name="description" content="${esc(DESCRIPTION)}"><meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/favicon.ico"><link rel="preload" as="image" href="${U}2026/07/treatment-room-web.jpg.webp">
 <style>${CSS}${VENEERS_CSS}</style></head><body>
 <header class="top v4top"><div class="w"><img src="${U}2026/07/image__4_-removebg-preview-300x108.png.webp" width="150" height="54" alt="Ideal Dental Solutions"><div class="r"><a class="ph" href="${TEL}">${PHONE}</a><a class="btn" href="${TEL}">Call ${PHONE}</a></div></div></header>
-<section class="v4h"><div class="w"><div><h1>${v.h1}</h1>${v.sub ? `<p style="font-size:19px;margin:0 0 20px;color:#ddd;max-width:520px">${esc(v.sub)}</p>` : ""}
+<section class="v4h"><div class="w"><div><h1>${v.h1}</h1>${v.sub ? `<p style="font-size:19px;margin:0 0 20px;color:#ddd;max-width:520px">${esc(v.sub)}</p>` : ""}${emergencyNote(v)}
 <div class="row"><a class="btn" href="${TEL}">Call ${PHONE}</a>${open("Schedule a Consultation", "btn alt")}</div></div>
 <div class="v4vid" id="v4vid" role="img" aria-label="A look inside Ideal Dental Solutions"><video autoplay muted loop playsinline preload="metadata" poster="/videos/ideal-dental-locations-poster.webp" aria-hidden="true" tabindex="-1"><source src="/videos/ideal-dental-locations.mp4" type="video/mp4"></video></div></div></div></section>
 <section class="sec c"><div class="w ba ba3"><h2 class="t">Before and After Photos</h2><p class="lead">Dr. Adili and the team at Ideal Dental Solutions are here to give you a smile you're genuinely proud of, done right the first time.</p>

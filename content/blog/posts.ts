@@ -5,6 +5,8 @@
  * post, and never promise results.
  */
 
+import { EMERGENCY } from "../../lib/site/emergency-words.ts";
+
 export type BlogPost = {
   slug: string;
   /** H1 */
@@ -529,7 +531,8 @@ export const posts: BlogPost[] = [
 <li>Use over-the-counter pain relievers as your dentist recommends, and take any prescribed antibiotics as directed.</li>
 <li>Keep brushing and flossing as usual, gently around the treated tooth.</li>
 </ul>
-<p>Most people can go back to work or school the same day, though your mouth may stay numb for a few hours. Call the office if pain gets worse instead of better after a few days, if it throbs, or if you notice swelling.</p>`,
+<p>Most people can go back to work or school the same day, though your mouth may stay numb for a few hours. Call the office if pain gets worse instead of better after a few days, if it throbs, or if you notice swelling.</p>
+<p>${EMERGENCY}</p>`,
       },
       {
         heading: "Why you may need a crown afterward",
@@ -854,13 +857,14 @@ export const posts: BlogPost[] = [
       },
       {
         heading: "When to call your dentist",
-        html: `<p>Contact the office if you notice:</p>
+        html: `<p>${EMERGENCY}</p>
+<p>Contact the office if you notice:</p>
 <ul>
 <li>An implant or implant tooth that feels loose or wobbly</li>
 <li>Pus around the implant</li>
 <li>Gums around the implant that are red, swollen, tender or bleeding</li>
 <li>Pain that does not improve with medication, or that gets worse after the first few days of healing</li>
-<li>A fever along with swelling or pus around the implant</li>
+<li>A fever without swelling</li>
 <li>A crown, bridge or denture on the implant that is cracked, chipped or no longer fits well</li>
 </ul>`,
       },
