@@ -254,7 +254,7 @@ function heroImg() {
 function layout(L: Laid, photos: PhotoPicker): string {
   const group = groupOf(L.h1, L.intro.map((b) => b.html).join(" "));
   // Hero: as the service pages, the H1 in white over the photo, the subtitle (the service group) and a line of text.
-  let out = `<section class="tp-hero">${heroImg()}<div class="tp-in"><div class="tp-hero-words"><h1 class="tp-h1">${escapeHtml(L.h1)}</h1><p class="tp-sub">${escapeHtml(group)}</p><p class="tp-hero-p">Ideal Dental Solutions, ${ADDRESS}</p>${actions()}</div></div></section>`;
+  let out = `<section class="tp-hero">${heroImg()}<div class="tp-in"><div class="tp-hero-words"><h1 class="tp-h1">${escapeHtml(L.h1)}</h1><p class="tp-sub">${escapeHtml(group)}</p><div class="tp-hero-p">Ideal Dental Solutions, ${ADDRESS}</div>${actions()}</div></div></section>`;
   // Opening: the byline, the short answer and the trust facts on cream (the service pages' first cream band).
   out += `<section class="tp-band tp-light tp-open"><div class="tp-in">${byline()}${answer(L.intro)}${trust()}</div></section>`;
   let tone: "light" | "dark" = "light";
