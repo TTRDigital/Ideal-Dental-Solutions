@@ -1,11 +1,14 @@
 import { escapeAttr, escapeHtml, withYear } from "./html.ts";
+import { sanitizeHtmlBlock } from "./htmlBlock.ts";
 
 /**
  * Portable Text as used by the rich text fields (Elementor "Text editor"
  * widgets). The HTML produced here matches the markup WordPress printed:
  * paragraphs, headings, lists, bold/italic/underline, links and the odd
  * inline style. Anything richer (tables, button blocks) is kept as an
- * `htmlBlock` and printed as is.
+ * `htmlBlock`, printed with allowed parts only (./htmlBlock.ts, TTR-6111).
+ * The migration's round-trip check passes { raw: true } to compare the
+ * HTML as stored.
  */
 
 export type PtSpan = { _type: "span"; _key?: string; text: string; marks?: string[] };
@@ -89,14 +92,14 @@ function blockTag(style?: string) {
   return "";
 }
 
-export function renderPortableText(blocks: PtBlock[] | undefined | null): string {
+export function renderPortableText(blocks: PtBlock[] | undefined | null, opts: { raw?: boolean } = {}): string {
   if (!blocks?.length) return "";
   let out = "";
   let i = 0;
   while (i < blocks.length) {
     const block = blocks[i];
     if (block._type === "htmlBlock") {
-      out += block.html;
+      out += opts.raw ? block.html : sanitizeHtmlBlock(block.html);
       i++;
       continue;
     }

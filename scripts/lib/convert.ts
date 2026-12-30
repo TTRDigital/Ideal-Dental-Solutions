@@ -266,7 +266,7 @@ export function htmlToPortableText(html: string): PtBlock[] | null {
   }
   if (!flushBare()) return null;
   // Whitespace-only bare text between blocks is not kept; check the result.
-  if (canonical(renderPortableText(blocks)) !== canonical(html)) return null;
+  if (canonical(renderPortableText(blocks, { raw: true })) !== canonical(html)) return null;
   // Two text-only bare blocks in a row would merge differently; keep it simple.
   return blocks;
 }
