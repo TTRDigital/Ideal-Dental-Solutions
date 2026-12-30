@@ -17,6 +17,9 @@ export type Lead = {
   form: string;
   fields: Record<string, string>;
   page: string;
+  /** Where the visit came from (TTR-6106; lib/ttr-os.ts). */
+  referrer?: string;
+  landing?: string;
   tag?: string;
   /** The visitor's address and browser, for TTR OS's limits (never stored by the site). */
   ip?: string;
@@ -74,7 +77,7 @@ export async function deliverLead(lead: Lead) {
   const ttr = ttrOsSettings();
   let answer: TtrOsAnswer | null = null;
   if (ttr.settings) {
-    answer = await sendToTtrOs({ form: lead.form, name, email, phone, message, fields: f, page: lead.page, test, ip: lead.ip, userAgent: lead.userAgent }, ttr.settings);
+    answer = await sendToTtrOs({ form: lead.form, name, email, phone, message, fields: f, page: lead.page, referrer: lead.referrer, landing: lead.landing, test, ip: lead.ip, userAgent: lead.userAgent }, ttr.settings);
     if (answer.result === "unknown") console.error(`[lead] TTR OS did not say what it did (${answer.status ?? "no answer"}${answer.reason ? `, ${answer.reason}` : ""}): sending on to GoHighLevel and the email.`);
   } else console.log(`[lead] TTR OS not connected (${ttr.missing.join(", ")} missing in the environment): sending on as before.`);
   if (test) {

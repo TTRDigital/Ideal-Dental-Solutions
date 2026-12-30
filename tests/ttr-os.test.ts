@@ -96,3 +96,12 @@ test("the answer's words are kept short and safe for the log", async () => {
   const a = await sendToTtrOs(lead, { url: "https://portal.example.test", key: "K", secret: "S" }, (async () => new Response(JSON.stringify({ ok: false, outcome: "refused", reason: "Pat <pat@example.test>" }), { status: 200 })) as typeof fetch);
   assert.deepEqual(a, { result: "refused", reason: "", status: 200 });
 });
+
+test("where the visit came from (TTR-6106): r is the first referrer, u the landing address, and its codes go as f_<code>", () => {
+  const p = new URLSearchParams(ttrOsBody({ ...lead, page: "https://idealdentalsolutions.com/appointment/", referrer: "https://www.google.com/",
+    landing: "https://idealdentalsolutions.com/porcelain-veneers-mclean-va-custom-smile/?utm_source=google&utm_medium=cpc&gclid=abc&fbclid=fb1&other=x" }, "KEY", 1));
+  assert.deepEqual([p.get("p"), p.get("r"), p.get("u")], ["/appointment/", "https://www.google.com/", "https://idealdentalsolutions.com/porcelain-veneers-mclean-va-custom-smile/?utm_source=google&utm_medium=cpc&gclid=abc&fbclid=fb1&other=x"]);
+  assert.deepEqual([p.get("f_utm_source"), p.get("f_utm_medium"), p.get("f_utm_campaign"), p.get("f_gclid"), p.get("f_fbclid"), p.get("f_other")], ["google", "cpc", null, "abc", "fb1", null]);
+  const odd = new URLSearchParams(ttrOsBody({ ...lead, referrer: "javascript:alert(1)", landing: "not a url" }, "KEY", 1));
+  assert.deepEqual([odd.get("r"), odd.get("u"), odd.get("f_utm_source")], ["", lead.page, "google"], "the hidden inputs are the visitor's to change: only a web address is kept, else the page as before");
+});
