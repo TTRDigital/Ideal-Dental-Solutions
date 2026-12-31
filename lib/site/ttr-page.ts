@@ -16,6 +16,7 @@ import {
   type Section,
 } from "./ttr-design.ts";
 import { PhotoPicker, type Photo } from "./ttr-photos.ts";
+import { REVIEWS } from "./landing-emergency.ts";
 
 /**
  * The content page template for new pages TTR OS writes (TTR-3659, Kia Dec 7: every engine page still looked bad;
@@ -276,6 +277,8 @@ function layout(L: Laid, photos: PhotoPicker): string {
     flip = !flip;
   }
   if (L.faq) out += `<section class="tp-band tp-light tp-faq"><div class="tp-in">${L.faq.title ? `<h2 class="tp-h2" id="faq">${clean(L.faq.title)}</h2>` : ""}${text(join(L.faq.lead), "tp-faq-intro")}${faqList(L.faq.items)}</div></section>`;
+  // The practice's real Google reviews, word for word (the same ones as the emergency landing page; TTR-6238, TTR-5413), before the closing parts.
+  out += `<section class="tp-band tp-light tp-reviews" aria-labelledby="tp-reviews-h"><div class="tp-in"><h2 class="tp-h2" id="tp-reviews-h">What patients say on Google</h2><div class="tp-rv">${REVIEWS.map((r) => `<figure><div class="tp-stars" role="img" aria-label="5 out of 5 stars">★★★★★</div><blockquote>\u201c${escapeHtml(r.text)}\u201d</blockquote><figcaption>${escapeHtml(r.who)}<small>Google review</small></figcaption></figure>`).join("")}</div></div></section>`;
   out += `<section class="tp-band tp-light tp-after"><div class="tp-in">${aboutBox()}${L.related.length ? `<h2 class="tp-h2 tp-rel-h">Related services</h2>${relatedCards(L.related)}` : ""}</div></section>`;
   // The closing band: the home page's photo band with the white heading and the two buttons, plus address and hours.
   const cta = photos.pick("treatment room comfort office");
@@ -367,6 +370,14 @@ const STYLE = `<style id="ttr-page">
 .ttr-q .ttr-q-minus,.ttr-q[open] .ttr-q-plus{display:none}.ttr-q[open] .ttr-q-minus{display:block}
 .ttr-q-a{padding:25px 0 0}
 .tp-after{border-top:1px solid #e7e4d8}
+.tp-reviews .tp-h2{text-align:center}
+.tp-rv{display:grid;gap:18px;grid-template-columns:1fr}
+.tp-rv figure{margin:0;background:#fff;border:1px solid #e7e4d8;border-radius:14px;padding:22px}
+.tp-stars{color:#e8a317;font-size:18px;letter-spacing:2px}
+.tp-rv blockquote{margin:8px 0 12px;font-size:16px;color:#333}
+.tp-rv figcaption{font-weight:700;color:#1a1a1a;font-size:15px}
+.tp-rv small{display:block;color:#6b6b6b;font-weight:400}
+@media(min-width:860px){.tp-rv{grid-template-columns:repeat(2,1fr)}}
 .tp-about{display:flex;gap:28px;align-items:flex-start;max-width:900px;margin:0 0 80px}
 .tp img.tp-about-photo{flex:none;width:120px;height:134px;object-fit:cover;object-position:center 15%;background:#efece2}
 .tp-about p{margin:0 0 10px}.tp .tp-about-name{font-size:20px;font-weight:600;color:#000}
