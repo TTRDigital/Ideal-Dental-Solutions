@@ -249,3 +249,36 @@ export const siteSettings = defineType({
   ],
   preview: { prepare: () => ({ title: "Site settings" }) },
 });
+
+/**
+ * Photo and word swaps for one page (TTR-6226; lib/site/photo-swaps.ts; the same document as Alpha's, Capital's and Diamond's): the photos the client
+ * replaced and the body words they changed from Edit your website. Only those change, inside the page's main content; the page's headings, layout, SEO and
+ * JSON-LD never come from here. Written by the editing bar (TTR OS); each page's document is seeded by TTR OS with the photos it shows today (seededAt),
+ * so nothing changes until the client edits.
+ */
+export const photoSwaps = defineType({
+  name: "photoSwaps",
+  title: "Photo swaps",
+  type: "document",
+  fields: [
+    defineField({ name: "path", title: "Page address", type: "string", readOnly: true, validation: (r) => r.required() }),
+    defineField({
+      name: "swaps", title: "Photos", type: "array",
+      of: [defineArrayMember({ type: "object", name: "photoSwap", fields: [
+        defineField({ name: "from", title: "The page's photo", type: "string", readOnly: true }),
+        defineField({ name: "image", title: "Photo shown instead", type: "image", options: { hotspot: true },
+          fields: [defineField({ name: "alt", title: "Alt text", type: "string" })] }),
+      ], preview: { select: { title: "from", media: "image" } } })],
+    }),
+    defineField({
+      // body words the client changed (lib/site/photo-swaps.ts): one whole paragraph, never a heading, button, link, question, answer or SEO field
+      name: "textSwaps", title: "Words", type: "array",
+      of: [defineArrayMember({ type: "object", name: "textSwap", fields: [
+        defineField({ name: "from", title: "The page's words", type: "text", readOnly: true }),
+        defineField({ name: "text", title: "Words shown instead", type: "text", validation: (r) => r.max(4000) }),
+      ], preview: { select: { title: "text", subtitle: "from" } } })],
+    }),
+    defineField({ name: "seededAt", title: "Seeded", type: "datetime", readOnly: true, hidden: true }),
+  ],
+  preview: { select: { title: "path" }, prepare: ({ title }) => ({ title: `Photo and word swaps: ${title}` }) },
+});

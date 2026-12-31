@@ -1,4 +1,5 @@
-import { allPaths, getSite, pageAddition, publishedPosts, resolve, reviewedSeoFor, REVALIDATE_SECONDS } from "@/lib/site/data";
+import { allPaths, getSite, pageAddition, pageSwaps, publishedPosts, resolve, reviewedSeoFor, REVALIDATE_SECONDS } from "@/lib/site/data";
+import { applySwaps } from "@/lib/site/photo-swaps";
 import { reviewedSeo } from "@/lib/site/seo-lengths";
 import { resolveBlog } from "@/lib/site/blog";
 import { withAddition } from "@/lib/content-page";
@@ -68,7 +69,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
     const target = guessRedirect(path, await allPaths(site.fromCms));
     if (target) return new Response(null, { status: 301, headers: { Location: target } });
   }
-  const page = optimizeHtml(renderDocument(resolved, site.data, path, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() }));
+  // The client's photo and word swaps from Edit your website (lib/site/photo-swaps.ts, TTR-6226): inside <main> only, before the image pass, so a swap names
+  // the page's own photo address. None until the client swaps one: the page prints as it always has.
+  const swaps = site.fromCms && resolved.kind === "page" ? await pageSwaps(path) : null;
+  const rendered = renderDocument(resolved, site.data, path, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() });
+  const page = optimizeHtml(swaps ? applySwaps(rendered, swaps) : rendered);
   // SEO fields from seo/overrides.json (lib/seo-overrides.ts): none until TTR OS adds an entry for this page.
   const seo = withSeoOverride(seoPass(fillMissingAlt(page)), path, origin);
   const html = withReviewBar(withFormGuard(withTracking(withoutArlington(seo))), isPreviewDeployment());

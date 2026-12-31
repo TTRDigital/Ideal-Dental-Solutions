@@ -9,6 +9,7 @@ import { PAGE_ADDITION_QUERY, type PageAdditionDoc } from "../content-page.ts";
 import { buildSiteData, normalizePath, resolvePath, resolveSearch, resolveSearchFrom, type SeedDoc } from "./local";
 import type { ArchiveDoc, PageDoc, Resolved, SearchPageDoc, SiteData } from "./render";
 import type { Seo } from "../render/seo";
+import { swapsFromCms, NO_SWAPS, type Swaps } from "./photo-swaps.ts";
 
 /** Pages that answer a 301 (redirects.ts) stay out of the sitemap and /llms.txt. */
 const redirected = new Set(redirects.flatMap((r) => [r.source, `${r.source}/`]));
@@ -195,4 +196,14 @@ export async function pageSummaries(fromCms: boolean): Promise<PageSummary[]> {
     .filter((r) => !redirected.has(r.path) && !/noindex/.test(r.robots || "") && (!r.canonical || new URL(r.canonical, "https://idealdentalsolutions.com").pathname === r.path))
     .map((r) => ({ path: r.path, title: r.title || r.path, description: r.description || "" }))
     .sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/**
+ * A page's photo and word swaps (lib/site/photo-swaps.ts; TTR-6226), published only, read like every other CMS query. None when the CMS has none, can't
+ * be reached, or the site runs on the built-in copy: then the page shows as it is.
+ */
+export async function pageSwaps(path: string): Promise<Swaps> {
+  if (process.env.SITE_CONTENT === "local") return NO_SWAPS;
+  const raw = await sanity<unknown>(`*[_type == "photoSwaps" && path == $path][0]{"swaps": swaps[]{_key, from, "ref": image.asset._ref, "alt": image.alt}, textSwaps}`, { path: normalizePath(path) });
+  return raw ? swapsFromCms(raw, { projectId, dataset }) : NO_SWAPS;
 }

@@ -1,6 +1,6 @@
 import { itemTypes, nodeTypes, richText, wpImage } from "./content";
 import { contentSection, pageAddition } from "./pageAddition";
-import { archivePage, elementorTemplate, formSetting, notFoundPage, page, searchPage, seo, siteHeader, siteSettings } from "./documents";
+import { archivePage, elementorTemplate, formSetting, notFoundPage, page, photoSwaps, searchPage, seo, siteHeader, siteSettings } from "./documents";
 
 export const schemaTypes = [
   siteSettings,
@@ -13,6 +13,7 @@ export const schemaTypes = [
   seo,
   formSetting,
   pageAddition,
+  photoSwaps,
   contentSection,
   wpImage,
   richText,
