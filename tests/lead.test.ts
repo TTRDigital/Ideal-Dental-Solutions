@@ -145,3 +145,36 @@ test("without GHL_WEBHOOK_URL the email copy still goes out when Resend is set",
     assert.match(errors.map((a) => a.map(String).join(" ")).join("\n"), /GHL_WEBHOOK_URL is not set/);
   });
 });
+
+test("a lead from the Google Ads landing page carries the ad tags and its click id and campaign tags", async () => {
+  await withEnv({ GHL_WEBHOOK_URL: "http://127.0.0.1:9/mock-hook" }, async (calls, errors) => {
+    const lead = {
+      form: "Appointment",
+      page: "https://idealdentalsolutions.com/emergency-dentist-mclean-va-tooth-pain-broken-tooth/?gclid=abc123&utm_source=google&utm_medium=cpc",
+      tag: "appointment-page",
+      fields: { "Full Name": "Pat Example", "Phone Number": "7035550147", gclid: "abc123", utm_source: "google", utm_medium: "cpc", utm_campaign: "Emergency" },
+    };
+    assert.equal(await deliverLead(lead), true);
+    const body = JSON.parse(String(calls[0].init.body));
+    assert.deepEqual(body.tags, ["website-lead", "appointment-page", "google-ads", "ads-landing-page"]);
+    assert.equal(body.gclid, "abc123");
+    assert.equal(body.utm_source, "google");
+    assert.equal(body.utm_medium, "cpc");
+    assert.equal(body.utm_campaign, "Emergency");
+    assert.equal(body.utm_term, undefined);
+    assert.deepEqual(errors, []);
+  });
+});
+
+test("a landing page lead without a click id is tagged as from the landing page only; a click id in the page address alone still counts", async () => {
+  await withEnv({ GHL_WEBHOOK_URL: "http://127.0.0.1:9/mock-hook" }, async (calls) => {
+    await deliverLead({ form: "Appointment", page: "https://idealdentalsolutions.com/emergency-dentist-mclean-va-tooth-pain-broken-tooth/", fields: { "Full Name": "Pat Example" } });
+    await deliverLead({ form: "Appointment", page: "https://idealdentalsolutions.com/appointment/?gbraid=xyz", fields: { "Full Name": "Pat Example" } });
+    await deliverLead({ form: "Appointment", page: "not a url", fields: { "Full Name": "Pat Example" } });
+    const [a, b, c] = calls.map((x) => JSON.parse(String(x.init.body)));
+    assert.deepEqual(a.tags, ["website-lead", "ads-landing-page"]);
+    assert.deepEqual(b.tags, ["website-lead", "google-ads"]);
+    assert.equal(b.gbraid, "xyz");
+    assert.deepEqual(c.tags, ["website-lead"]);
+  });
+});
