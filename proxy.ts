@@ -57,7 +57,11 @@ function trailingSlash(req: NextRequest) {
   return NextResponse.redirect(url.toString(), 308);
 }
 
+/** Pages only answer GET. Anything else (a form sent before its script is ready) goes back to the page itself. */
+const TAKES_POSTS = /^\/(?:api|cms|wp-admin)(?:\/|$)/;
+
 export function proxy(req: NextRequest) {
+  if (req.method !== "GET" && req.method !== "HEAD" && !TAKES_POSTS.test(req.nextUrl.pathname)) return NextResponse.redirect(req.url, 303);
   const slash = trailingSlash(req);
   if (slash) return slash;
   const { searchParams, pathname } = req.nextUrl;

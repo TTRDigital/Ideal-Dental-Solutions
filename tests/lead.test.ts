@@ -128,6 +128,34 @@ test("with GHL_WEBHOOK_URL set, the lead goes there with the same fields as befo
   });
 });
 
+test("a message the spam filter was not sure about is delivered with a tag and says so in the email", async () => {
+  await withEnv({ GHL_WEBHOOK_URL: "http://127.0.0.1:9/mock-hook", RESEND_API_KEY: "re_test", LEAD_EMAIL_TO: "a@example.com" }, async (calls) => {
+    assert.equal(await deliverLead({ ...LEAD, possibleSpam: true }), true);
+    const [crm, mail] = calls.map((c) => JSON.parse(String(c.init.body)));
+    assert.deepEqual(crm.tags, ["website-lead", "contact-page", "possible-spam"]);
+    assert.equal(mail.subject, "[Possible spam] New Contact Us submission from Pat Q Example");
+    assert.match(mail.html, /may be from a real patient/);
+  });
+});
+
+test("a note beside the phone number does not spoil the number", async () => {
+  await withEnv({ GHL_WEBHOOK_URL: "http://127.0.0.1:9/mock-hook" }, async (calls) => {
+    const phones = {
+      "703-555-0122 ext 418 (work, after 9)": "+17035550122",
+      "cell: +1 (703) 555-0122": "+17035550122",
+      // Not a US number, so left as typed: a guess could be a stranger's number.
+      "+98 912 345 6789 (WhatsApp)": "+98 912 345 6789 (WhatsApp)",
+      "+90 532 123 4567 cell": "+90 532 123 4567 cell",
+      "+44 207 946 0958 (work)": "+44 207 946 0958 (work)",
+      "555-0122 ext 418": "555-0122 ext 418",
+    };
+    for (const Phone of Object.keys(phones)) await deliverLead({ ...LEAD, fields: { ...LEAD.fields, Phone } });
+    const sent = calls.map((c) => JSON.parse(String(c.init.body)));
+    assert.deepEqual(sent.map((b) => b.phone), Object.values(phones));
+    assert.equal(sent[0].phone_raw, "703-555-0122 ext 418 (work, after 9)");
+  });
+});
+
 test("without GHL_WEBHOOK_URL nothing is posted anywhere, a clear server error is logged and the form says to call", async () => {
   await withEnv({}, async (calls, errors) => {
     assert.equal(await deliverLead(LEAD), false); // the form route then answers "Please call us at ..."
