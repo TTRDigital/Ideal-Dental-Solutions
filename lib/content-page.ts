@@ -110,15 +110,55 @@ export function hasAddition(doc: PageAdditionDoc | null | undefined): doc is Pag
 /* ---------------- text replacement (Portable Text) ---------------- */
 
 /**
+ * How the opening words are compared (TTR-5654). TTR OS reads the sentence off the live page, so it arrives with the page's entities
+ * decoded, its spaces collapsed and its quotes as the page printed them, while the stored words may differ in those ways only.
+ * Both sides are compared as: entities decoded, any run of spaces (non-breaking ones too) as one space, curly quotes and apostrophes
+ * straight, and nothing else changed. Letters, words and punctuation must still match exactly, so only that one sentence is replaced.
+ */
+const QUOTES: Record<string, string> = { "\u2018": "'", "\u2019": "'", "\u201A": "'", "\u2032": "'", "\u201C": '"', "\u201D": '"', "\u201E": '"', "\u2033": '"' };
+export function looseChar(ch: string): string {
+  if (/\s/.test(ch) || ch === "\u00a0") return " ";
+  return QUOTES[ch] ?? ch;
+}
+/** The loose form of some text, each loose character mapped to where it starts and ends in the original. */
+function looseMap(text: string): { s: string; start: number[]; end: number[] } {
+  let s = "";
+  const start: number[] = [];
+  const end: number[] = [];
+  for (const m of text.matchAll(/&#?[a-zA-Z0-9]+;|[\s\S]/gu)) {
+    const raw = m[0];
+    const ch = looseChar(raw.length > 1 && raw.startsWith("&") ? (decodeEntity(raw) ?? raw) : raw);
+    for (const c of raw.length > 1 && !raw.startsWith("&") ? [...raw] : [ch]) {
+      if (c === " " && s.endsWith(" ")) { end[end.length - 1] = m.index! + raw.length; continue; }
+      s += c;
+      start.push(m.index!);
+      end.push(m.index! + raw.length);
+    }
+  }
+  return { s, start, end };
+}
+/** The loose form of a sentence to look for. */
+export const looseText = (t: string) => looseMap(t).s.trim();
+/** Pure: where `from` is in `text`, compared loosely (above), as offsets in the original text. Null when it isn't there. */
+export function findLoose(text: string, from: string): { at: number; end: number } | null {
+  const want = looseText(from);
+  if (!want) return null;
+  const m = looseMap(text);
+  const i = m.s.indexOf(want);
+  if (i < 0) return null;
+  return { at: m.start[i], end: m.end[i + want.length - 1] };
+}
+
+/**
  * Replaces the first `from` in a paragraph's spans, also when it crosses bold or link spans. Inside one span: replaced
  * in place, keeping that span's marks. Across spans: the text before and after keeps its marks and the new words go
  * between them as plain text. Returns null when `from` is not in the paragraph.
  */
 export function replaceAcrossSpans<S extends { _type: string; _key?: string; text?: string; marks?: string[] }>(kids: S[], from: string, to: string): S[] | null {
   const texts = kids.map((c) => (typeof c.text === "string" ? c.text : ""));
-  const at = texts.join("").indexOf(from);
-  if (at < 0) return null;
-  const end = at + from.length;
+  const hit = findLoose(texts.join(""), from);
+  if (!hit) return null;
+  const { at, end } = hit;
   const starts: number[] = [];
   texts.reduce((n, t) => (starts.push(n), n + t.length), 0);
   const si = starts.findIndex((st, k) => at >= st && at < st + texts[k].length);
@@ -172,7 +212,7 @@ function visibleChars(toks: Tok[], fromOffset: number) {
     if (t.tag || t.at < fromOffset) return;
     for (const m of t.raw.matchAll(/&#?[a-zA-Z0-9]+;|[\s\S]/g)) {
       const ch = m[0].length > 1 ? (decodeEntity(m[0]) ?? m[0]) : m[0];
-      const norm = /\s/.test(ch) || ch === " " ? " " : ch;
+      const norm = looseChar(ch);
       if (norm === " " && chars.length && chars[chars.length - 1].ch === " ") continue;
       chars.push({ ch: norm, tok: ti, start: m.index!, end: m.index! + m[0].length });
     }
@@ -180,7 +220,6 @@ function visibleChars(toks: Tok[], fromOffset: number) {
   return chars;
 }
 
-const normWords = (s: string) => s.replace(/[\s ]+/g, " ");
 
 /**
  * Replaces the first `from` (visible text) at or after `fromOffset` in some HTML, also across tags (bold, links).
@@ -190,10 +229,11 @@ const normWords = (s: string) => s.replace(/[\s ]+/g, " ");
 export function replaceInHtml(html: string, from: string, to: string, fromOffset = 0): string | null {
   const toks = tokenize(html);
   const chars = visibleChars(toks, fromOffset);
-  const at = chars.map((c) => c.ch).join("").indexOf(normWords(from));
-  if (at < 0 || !from) return null;
+  const want = looseText(from);
+  const at = want ? chars.map((c) => c.ch).join("").indexOf(want) : -1;
+  if (at < 0) return null;
   const a = chars[at];
-  const b = chars[at + normWords(from).length - 1];
+  const b = chars[at + want.length - 1];
   const esc = escapeHtml(to);
   if (a.tok === b.tok) {
     const t = toks[a.tok];

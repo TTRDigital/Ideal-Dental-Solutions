@@ -1,10 +1,16 @@
 import "server-only";
+import { goesOn, sendToTtrOs, ttrOsSettings, type TtrOsAnswer } from "./ttr-os.ts";
 
 /**
  * Delivers a website form submission:
  * - GoHighLevel inbound webhook (flat JSON): GHL_WEBHOOK_URL. Only ever an environment variable (Vercel):
  *   the webhook is a secret and this repository is public (tests/lead.test.ts fails on any webhook address).
  * - RESEND_API_KEY + LEAD_EMAIL_TO (+ LEAD_EMAIL_FROM): optional email notification
+ * TTR OS first (TTR-5054; lib/ttr-os.ts): the signed copy goes to TTR OS's form guard before anything else. Only what it keeps as a
+ * lead goes on to GoHighLevel and the email; a pitch or scam it files under "Not a customer", and a bot it refuses, stop there.
+ * When TTR OS can't say (down, slow, a setting missing), the message goes on as before, so a real patient is never lost.
+ * A test (a message starting "[TEST]" from an agency address, LEAD_TEST_DOMAINS, default ttrdigitalmarketing.com) goes to TTR OS
+ * only, filed there as a test: never to GoHighLevel or the practice's email.
  */
 
 export type Lead = {
@@ -13,7 +19,13 @@ export type Lead = {
   form: string;
   fields: Record<string, string>;
   page: string;
+  /** Where the visit came from (TTR-6106; lib/ttr-os.ts). */
+  referrer?: string;
+  landing?: string;
   tag?: string;
+  /** The visitor's address and browser, for TTR OS's limits (never stored by the site). */
+  ip?: string;
+  userAgent?: string;
 };
 
 function clean(v: string | undefined) {
@@ -64,6 +76,26 @@ export async function deliverLead(lead: Lead) {
   const zip = pick(f, /zip|postal/i);
   const service = pick(f, /service|treatment/i);
   const [first, ...rest] = name.trim().split(/\s+/);
+  const message = pick(f, /message|comment|question|note|how can we/i);
+
+  // TTR OS first (TTR-5054).
+  const testDomains = (clean(process.env.LEAD_TEST_DOMAINS) || "ttrdigitalmarketing.com").toLowerCase().split(/[,\s]+/).filter(Boolean);
+  const test = /^\s*\[TEST\]/i.test(message) && testDomains.includes(email.toLowerCase().split("@")[1] || "");
+  const ttr = ttrOsSettings();
+  let answer: TtrOsAnswer | null = null;
+  if (ttr.settings) {
+    answer = await sendToTtrOs({ form: lead.form, name, email, phone, message, fields: f, page: lead.page, referrer: lead.referrer, landing: lead.landing, test, ip: lead.ip, userAgent: lead.userAgent }, ttr.settings);
+    if (answer.result === "unknown") console.error(`[lead] TTR OS did not say what it did (${answer.status ?? "no answer"}${answer.reason ? `, ${answer.reason}` : ""}): sending on to GoHighLevel and the email.`);
+  } else console.log(`[lead] TTR OS not connected (${ttr.missing.join(", ")} missing in the environment): sending on as before.`);
+  if (test) {
+    console.log(`[lead] test message: TTR OS ${answer?.result ?? "not connected"}; not sent to GoHighLevel or the practice's email.`);
+    return answer?.result === "lead" || answer?.result === "not_customer";
+  }
+  if (!goesOn(answer)) {
+    // The visitor sees the normal thank-you (a bot learns nothing); TTR OS has the message in its "Not a customer" folder or its refusal count.
+    console.log(`[lead] TTR OS ${answer!.result === "not_customer" ? "filed it under Not a customer" : `refused it (${answer!.reason})`}: not sent to GoHighLevel or the email.`);
+    return true;
+  }
   const tasks: Promise<void>[] = [];
 
   const webhook = clean(process.env.GHL_WEBHOOK_URL);

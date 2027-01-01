@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     return reply({ success: false, data: { message: "Please tick “I'm not a robot” and try again. If it keeps failing, call us at (703) 442-0442.", errors: [], data: [] } });
   }
 
-  const delivered = await deliverLead({ form: setting?.name || `${postId}:${formId}`, fields, page, tag: setting?.tag, possibleSpam: verdict?.action === "mark" });
+  const delivered = await deliverLead({ form: setting?.name || `${postId}:${formId}`, fields, page, referrer: str("ttr_r"), landing: str("ttr_u"), tag: setting?.tag, possibleSpam: verdict?.action === "mark", ip, userAgent: req.headers.get("user-agent") || undefined });
   if (!delivered) {
     return reply({ success: false, data: { message: "Something went wrong. Please call us at (703) 442-0442.", errors: [], data: [] } });
   }

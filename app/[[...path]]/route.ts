@@ -10,6 +10,7 @@ import { isPreviewDeployment, withReviewBar } from "@/lib/site/review-bar";
 import { withFormGuard } from "@/lib/site/form-guard-html";
 import { optimizeHtml } from "@/lib/site/optimize";
 import { seoPass } from "@/lib/site/seo-pass";
+import { fillMissingAlt, withSeoOverride } from "@/lib/seo-overrides";
 import { withoutArlington } from "@/lib/site/arlington";
 import { dataset, projectId } from "@/sanity/env";
 import { recaptchaSiteKey } from "@/lib/recaptcha";
@@ -67,7 +68,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path?: string[
     const target = guessRedirect(path, await allPaths(site.fromCms));
     if (target) return new Response(null, { status: 301, headers: { Location: target } });
   }
-  const html = withReviewBar(withFormGuard(withTracking(withoutArlington(seoPass(optimizeHtml(renderDocument(resolved, site.data, path, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() })))))), isPreviewDeployment());
+  const page = optimizeHtml(renderDocument(resolved, site.data, path, { projectId, dataset, origin, recaptchaSiteKey: recaptchaSiteKey() }));
+  // SEO fields from seo/overrides.json (lib/seo-overrides.ts): none until TTR OS adds an entry for this page.
+  const seo = withSeoOverride(seoPass(fillMissingAlt(page)), path, origin);
+  const html = withReviewBar(withFormGuard(withTracking(withoutArlington(seo))), isPreviewDeployment());
   return new Response(html, {
     status: resolved.kind === "notFound" ? 404 : 200,
     headers: {

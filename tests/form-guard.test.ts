@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkContent, checkToken, guardSubmission, issueToken, resetRateLimit, MIN_SECONDS, TOKEN_TTL_SECONDS } from "../lib/form-guard.ts";
 type Env = Record<string, string | undefined>;
-import { withFormGuard } from "../lib/site/form-guard-html.ts";
+import { VISIT_SCRIPT, withFormGuard } from "../lib/site/form-guard-html.ts";
 
 const env = { FORM_TOKEN_SECRET: "test-secret-not-real" } as Env;
 const T0 = 1_800_000_000_000;
@@ -154,4 +154,25 @@ test("page markup gets the hidden fields and the token script, once per form", (
   assert.match(out, /name="website_url"[^>]*tabindex="-1"/);
   assert.match(out, /\/api\/form-token\//);
   assert.equal(withFormGuard("<body>no form</body>"), "<body>no form</body>");
+});
+
+/** Runs VISIT_SCRIPT on a page at `href`, with the tab's session storage `store` (null: blocked). */
+function visit(href: string, referrer: string, store: Map<string, string> | null) {
+  const inputs: Record<string, { value: string }> = { ttr_r: { value: "" }, ttr_u: { value: "" } };
+  const document = { referrer, readyState: "complete", addEventListener() {}, querySelectorAll: (q: string) => [inputs[/name=(\w+)/.exec(q)![1]]] };
+  const sessionStorage = store ? { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) } : { getItem() { throw new Error("blocked"); }, setItem() {} };
+  new Function("document", "location", "sessionStorage", VISIT_SCRIPT)(document, { href, search: new URL(href).search }, sessionStorage);
+  return [inputs.ttr_r.value, inputs.ttr_u.value];
+}
+
+test("where the visit came from (TTR-6106): every page notes it once in the head; the form carries it in ttr_r and ttr_u", () => {
+  const out = withFormGuard('<html><head></head><body><form class="elementor-form" method="post"><input name="post_id"></form></body></html>');
+  assert.match(out, /<input type="hidden" name="ttr_r" value=""><input type="hidden" name="ttr_u" value="">/);
+  assert.equal(out.split('id="ttr-form-visit"').length, 2);
+  assert.match(withFormGuard("<html><head></head><body>no form</body></html>"), /id="ttr-form-visit"/, "pages without a form note the visit too");
+  const tab = new Map<string, string>();
+  assert.deepEqual(visit("https://idealdentalsolutions.com/?gclid=abc", "https://www.google.com/", tab), ["https://www.google.com/", "https://idealdentalsolutions.com/?gclid=abc"]);
+  assert.deepEqual(visit("https://idealdentalsolutions.com/appointment/", "https://idealdentalsolutions.com/", tab), ["https://www.google.com/", "https://idealdentalsolutions.com/?gclid=abc"], "a later page keeps the first one");
+  assert.deepEqual(visit("https://idealdentalsolutions.com/x/?utm_source=fb", "https://l.facebook.com/", tab), ["https://l.facebook.com/", "https://idealdentalsolutions.com/x/?utm_source=fb"], "new codes start again");
+  assert.deepEqual(visit("https://idealdentalsolutions.com/appointment/", "https://idealdentalsolutions.com/", null), ["https://idealdentalsolutions.com/", "https://idealdentalsolutions.com/appointment/"], "no storage: the page's own");
 });
