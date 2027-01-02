@@ -2,15 +2,14 @@ import "server-only";
 import { goesOn, sendToTtrOs, ttrOsSettings, type TtrOsAnswer } from "./ttr-os.ts";
 
 /**
- * Delivers a website form submission:
- * - GoHighLevel inbound webhook (flat JSON): GHL_WEBHOOK_URL. Only ever an environment variable (Vercel):
- *   the webhook is a secret and this repository is public (tests/lead.test.ts fails on any webhook address).
- * - RESEND_API_KEY + LEAD_EMAIL_TO (+ LEAD_EMAIL_FROM): optional email notification
- * TTR OS first (TTR-5054; lib/ttr-os.ts): the signed copy goes to TTR OS's form guard before anything else. Only what it keeps as a
- * lead goes on to GoHighLevel and the email; a pitch or scam it files under "Not a customer", and a bot it refuses, stop there.
- * When TTR OS can't say (down, slow, a setting missing), the message goes on as before, so a real patient is never lost.
- * A test (a message starting "[TEST]" from an agency address, LEAD_TEST_DOMAINS, default ttrdigitalmarketing.com) goes to TTR OS
- * only, filed there as a test: never to GoHighLevel or the practice's email.
+ * Delivers a website form submission (TTR-4581: every lead in TTR OS, no GoHighLevel copy):
+ * - TTR OS (lib/ttr-os.ts): the signed copy goes to TTR OS's form guard (TTR-5054). It keeps a real lead (and alerts the practice through its
+ *   lead alerts), files a pitch or scam under "Not a customer" and refuses a bot. Delivered means TTR OS kept it.
+ * - RESEND_API_KEY + LEAD_EMAIL_TO (+ LEAD_EMAIL_FROM): an optional email copy of a real lead, as before.
+ * Nothing goes to GoHighLevel any more (GHL_WEBHOOK_URL is no longer read). When TTR OS can't say (down, slow, a setting missing) and there is no
+ * email copy, the visitor is asked to call and the lead is in the server log, so it can still be entered by hand.
+ * A test (a message starting "[TEST]" from an agency address, LEAD_TEST_DOMAINS, default ttrdigitalmarketing.com) goes to TTR OS only, filed there
+ * as a test: never to the practice's email.
  */
 
 export type Lead = {
@@ -46,13 +45,6 @@ async function post(url: string, init: RequestInit) {
   throw last;
 }
 
-function phoneE164(raw = "") {
-  const d = raw.replace(/\D/g, "");
-  if (d.length === 10) return `+1${d}`;
-  if (d.length === 11 && d.startsWith("1")) return `+${d}`;
-  return raw.trim();
-}
-
 /** First field whose label matches (and does not match `not`). */
 function pick(fields: Record<string, string>, re: RegExp, not?: RegExp) {
   const key = Object.keys(fields).find((k) => re.test(k) && !not?.test(k));
@@ -64,11 +56,6 @@ export async function deliverLead(lead: Lead) {
   const name = pick(f, /^(full )?name$/i) || f.name || "";
   const phone = pick(f, /phone/i);
   const email = pick(f, /e-?mail/i);
-  // "Email Address" is an email, not a street address.
-  const address = pick(f, /address/i, /e-?mail/i);
-  const zip = pick(f, /zip|postal/i);
-  const service = pick(f, /service|treatment/i);
-  const [first, ...rest] = name.trim().split(/\s+/);
   const message = pick(f, /message|comment|question|note|how can we/i);
 
   // TTR OS first (TTR-5054).
@@ -89,41 +76,10 @@ export async function deliverLead(lead: Lead) {
     console.log(`[lead] TTR OS ${answer!.result === "not_customer" ? "filed it under Not a customer" : `refused it (${answer!.reason})`}: not sent to GoHighLevel or the email.`);
     return true;
   }
+  // TTR OS kept it, or couldn't say: no GoHighLevel copy either way (TTR-4581). When it couldn't say, the lead is in this log line for entering by hand.
+  const kept = answer?.result === "lead";
+  if (!kept) console.error(`[lead] TTR OS did not keep this lead (${answer ? `${answer.result}${answer.status ? ` ${answer.status}` : ""}` : "not connected"}): nothing goes to GoHighLevel any more. Lead:`, JSON.stringify(lead));
   const tasks: Promise<void>[] = [];
-
-  const webhook = clean(process.env.GHL_WEBHOOK_URL);
-  if (!/^https?:\/\//.test(webhook)) {
-    // Loud on purpose (and never the value): without it no website lead reaches GoHighLevel. The visitor is asked to call
-    // (unless the email copy went out), and the lead is in this log line so it can still be entered by hand.
-    console.error(
-      `[lead] GHL_WEBHOOK_URL is ${webhook ? "not a URL" : "not set"}: this lead was NOT sent to GoHighLevel. Set it in Vercel (Project Settings > Environment Variables). Lead:`,
-      JSON.stringify(lead),
-    );
-  } else {
-    tasks.push(
-      post(webhook, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          source: "Website form",
-          form: lead.form,
-          tags: ["website-lead", ...(lead.tag ? [lead.tag] : [])],
-          submitted_at: new Date().toISOString(),
-          name,
-          first_name: first || "",
-          last_name: rest.join(" "),
-          email,
-          phone: phoneE164(phone),
-          phone_raw: phone,
-          address,
-          postal_code: zip,
-          service_needed: service,
-          page_url: lead.page,
-          fields: f,
-        }),
-      }),
-    );
-  }
 
   const resendKey = clean(process.env.RESEND_API_KEY);
   const to = clean(process.env.LEAD_EMAIL_TO);
@@ -146,14 +102,11 @@ export async function deliverLead(lead: Lead) {
     );
   }
 
-  if (!tasks.length) {
-    console.warn("[lead] No delivery configured (GHL_WEBHOOK_URL is not a URL and no RESEND_API_KEY + LEAD_EMAIL_TO). Lead:", JSON.stringify(lead));
-    return false;
-  }
+  if (!tasks.length) return kept;   // not kept and no email copy: the form asks the visitor to call
   const results = await Promise.allSettled(tasks);
   const failed = results.filter((r) => r.status === "rejected");
-  for (const r of failed) console.error("[lead] delivery failed", (r as PromiseRejectedResult).reason);
-  return failed.length < results.length;
+  for (const r of failed) console.error("[lead] email copy failed", (r as PromiseRejectedResult).reason);
+  return kept || failed.length < results.length;
 }
 
 function esc(s: string) {

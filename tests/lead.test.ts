@@ -98,50 +98,20 @@ const LEAD = {
   fields: { Name: "Pat Q Example", Phone: "(703) 555-0147", "Email Address": "pat@example.com", Address: "12 Test St", "Which treatment are you interested in?": "Cleaning" },
 };
 
-test("with GHL_WEBHOOK_URL set, the lead goes there with the same fields as before", async () => {
+test("TTR-4581: no GoHighLevel copy, even with GHL_WEBHOOK_URL still set: with TTR OS not connected and no email, nothing is posted, the lead is logged and the form says to call", async () => {
   await withEnv({ GHL_WEBHOOK_URL: ' "http://127.0.0.1:9/mock-hook" ' }, async (calls, errors) => {
-    assert.equal(await deliverLead(LEAD), true);
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, "http://127.0.0.1:9/mock-hook");
-    assert.equal(calls[0].init.method, "POST");
-    assert.deepEqual(calls[0].init.headers, { "Content-Type": "application/json" });
-    const body = JSON.parse(String(calls[0].init.body));
-    assert.match(body.submitted_at, /^\d{4}-\d\d-\d\dT/);
-    delete body.submitted_at;
-    assert.deepEqual(body, {
-      source: "Website form",
-      form: "Contact Us",
-      tags: ["website-lead", "contact-page"],
-      name: "Pat Q Example",
-      first_name: "Pat",
-      last_name: "Q Example",
-      email: "pat@example.com",
-      phone: "+17035550147",
-      phone_raw: "(703) 555-0147",
-      address: "12 Test St",
-      postal_code: "",
-      service_needed: "Cleaning",
-      page_url: "https://idealdentalsolutions.com/contact-us/",
-      fields: LEAD.fields,
-    });
-    assert.deepEqual(errors, []);
-  });
-});
-
-test("without GHL_WEBHOOK_URL nothing is posted anywhere, a clear server error is logged and the form says to call", async () => {
-  await withEnv({}, async (calls, errors) => {
     assert.equal(await deliverLead(LEAD), false); // the form route then answers "Please call us at ..."
-    assert.deepEqual(calls, []);
+    assert.deepEqual(calls, [], "never GoHighLevel");
     const logged = errors.map((a) => a.map(String).join(" ")).join("\n");
-    assert.match(logged, /GHL_WEBHOOK_URL is not set/);
+    assert.match(logged, /nothing goes to GoHighLevel any more/);
     assert.match(logged, /pat@example\.com/); // the lead itself is in the log, so it can still be entered by hand
+    assert.doesNotMatch(logged, /mock-hook/, "the webhook address is never logged");
   });
 });
 
-test("without GHL_WEBHOOK_URL the email copy still goes out when Resend is set", async () => {
-  await withEnv({ RESEND_API_KEY: "re_test", LEAD_EMAIL_TO: "a@example.com" }, async (calls, errors) => {
+test("the email copy still goes out when Resend is set, and only the email", async () => {
+  await withEnv({ GHL_WEBHOOK_URL: "http://127.0.0.1:9/mock-hook", RESEND_API_KEY: "re_test", LEAD_EMAIL_TO: "a@example.com" }, async (calls) => {
     assert.equal(await deliverLead(LEAD), true);
     assert.deepEqual(calls.map((c) => c.url), ["https://api.resend.com/emails"]);
-    assert.match(errors.map((a) => a.map(String).join(" ")).join("\n"), /GHL_WEBHOOK_URL is not set/);
   });
 });
