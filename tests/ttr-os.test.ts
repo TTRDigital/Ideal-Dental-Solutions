@@ -38,7 +38,7 @@ test("only a lead goes on; a pitch and a bot stop; when TTR OS can't say, the me
 
 const real = globalThis.fetch;
 afterEach(() => { globalThis.fetch = real; delete process.env.TTR_FORM_SECRET; delete process.env.GHL_WEBHOOK_URL; delete process.env.RESEND_API_KEY; delete process.env.LEAD_EMAIL_TO; });
-/** A fake network: TTR OS answers `ttr`; GoHighLevel and the email answer ok. Returns the hosts called, in order. */
+/** A fake network: TTR OS answers `ttr`; the email answers ok. GHL_WEBHOOK_URL is still set, to prove it is never called (TTR-4581). Returns the hosts called, in order. */
 function network(ttr: { status: number; json?: unknown } | "down") {
   const calls: string[] = [];
   globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
@@ -55,10 +55,15 @@ function network(ttr: { status: number; json?: unknown } | "down") {
 }
 const send = (f = fields) => deliverLead({ form: "Appointment", fields: f, page: lead.page, ip: lead.ip });
 
-test("a lead TTR OS keeps goes on to GoHighLevel and the email, after TTR OS", async () => {
+test("a lead TTR OS keeps goes to the email copy after TTR OS, never to GoHighLevel (TTR-4581)", async () => {
   const calls = network({ status: 200, json: { ok: true, outcome: "lead" } });
   assert.equal(await send(), true);
-  assert.deepEqual(calls, ["portal.ttrdigitalmarketing.com/api/site/form", "crm.example.test/in", "api.resend.com/emails"]);
+  assert.deepEqual(calls, ["portal.ttrdigitalmarketing.com/api/site/form", "api.resend.com/emails"]);
+  delete process.env.RESEND_API_KEY; delete process.env.LEAD_EMAIL_TO;
+  const only = network({ status: 200, json: { ok: true, outcome: "lead" } });
+  delete process.env.RESEND_API_KEY; delete process.env.LEAD_EMAIL_TO;
+  assert.equal(await send(), true, "kept by TTR OS is delivered, with no email copy set");
+  assert.deepEqual(only, ["portal.ttrdigitalmarketing.com/api/site/form"]);
 });
 
 test("a pitch TTR OS files under Not a customer, and a bot it refuses, reach neither GoHighLevel nor the email", async () => {
@@ -70,13 +75,17 @@ test("a pitch TTR OS files under Not a customer, and a bot it refuses, reach nei
   assert.deepEqual(calls, ["portal.ttrdigitalmarketing.com/api/site/form"]);
 });
 
-test("TTR OS down or refusing the signature: the lead still goes to GoHighLevel and the email", async () => {
+test("TTR OS down or refusing the signature: the email copy goes when it is set; without it the form says to call; never GoHighLevel (TTR-4581)", async () => {
   let calls = network("down");
   assert.equal(await send(), true);
-  assert.deepEqual(calls.filter((c) => !c.endsWith("/api/site/form")), ["crm.example.test/in", "api.resend.com/emails"]);
+  assert.deepEqual(calls.filter((c) => !c.endsWith("/api/site/form")), ["api.resend.com/emails"]);
   calls = network({ status: 401, json: { ok: false, outcome: "refused", reason: "signature" } });
   assert.equal(await send(), true);
-  assert.deepEqual(calls, ["portal.ttrdigitalmarketing.com/api/site/form", "crm.example.test/in", "api.resend.com/emails"]);
+  assert.deepEqual(calls, ["portal.ttrdigitalmarketing.com/api/site/form", "api.resend.com/emails"]);
+  calls = network("down");
+  delete process.env.RESEND_API_KEY; delete process.env.LEAD_EMAIL_TO;
+  assert.equal(await send(), false, "not kept and no email copy: the visitor is asked to call");
+  assert.ok(!calls.some((c) => c.startsWith("crm.example.test")));
 });
 
 test("a marked test (\"[TEST]\" from an agency address) goes to TTR OS only, filed as a test: never to GoHighLevel or the practice's email", async () => {
@@ -89,7 +98,7 @@ test("a marked test (\"[TEST]\" from an agency address) goes to TTR OS only, fil
   assert.equal(new URLSearchParams(sent).get("f_test"), "1");
   const notOurs = network({ status: 200, json: { ok: true, outcome: "lead" } });
   await send({ ...fields, Comments: "[TEST] from someone else" });
-  assert.ok(notOurs.includes("crm.example.test/in"), "[TEST] from another address is a normal message");
+  assert.ok(notOurs.includes("api.resend.com/emails") && !notOurs.includes("crm.example.test/in"), "[TEST] from another address is a normal message (the email copy, never GoHighLevel)");
 });
 
 test("the answer's words are kept short and safe for the log", async () => {
